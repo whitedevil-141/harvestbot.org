@@ -105,3 +105,21 @@ export const copyText = async (value: string): Promise<boolean> => {
     return false;
   }
 };
+
+/** Money with cents only when there are some: $25, $25.50. */
+export const formatMoney = (value: number | null | undefined): string => {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+};
+
+/** A date-only ISO string ("2026-12-01") as a label, in UTC so it never shifts a day. */
+export const formatBucket = (iso: string, granularity: "day" | "month", withYear = false): string => {
+  const date = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    ...(granularity === "day" ? { day: "numeric" } : {}),
+    ...(withYear ? { year: "numeric" } : {}),
+  }).format(date);
+};

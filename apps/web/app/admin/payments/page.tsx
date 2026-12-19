@@ -1,7 +1,5 @@
-"use client";
+import { Redirect } from "@/components/admin/Redirect";
 
-import { PaymentsOverview } from "@/components/admin/payments/PaymentsOverview";
-
-export default function PaymentsOverviewPage() {
-  return <PaymentsOverview />;
+export default function Page() {
+  return <Redirect to="/admin/" />;
 }

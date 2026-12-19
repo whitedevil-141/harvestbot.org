@@ -1,7 +1,5 @@
-"use client";
+import { Redirect } from "@/components/admin/Redirect";
 
-import { TransactionsScreen } from "@/components/admin/payments/TransactionsScreen";
-
-export default function TransactionsPage() {
-  return <TransactionsScreen />;
+export default function Page() {
+  return <Redirect to="/admin/transactions/" />;
 }

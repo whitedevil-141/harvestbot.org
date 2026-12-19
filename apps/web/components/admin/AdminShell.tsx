@@ -4,14 +4,10 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  CreditCard,
-  LayoutDashboard,
-  Menu,
-  X,
-} from "lucide-react";
+import { CreditCard, LayoutDashboard, LogOut, Menu, ScrollText, Settings, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { SignOutButton } from "./AdminAuth";
+import { Button } from "./ui";
+import { useAdminSession } from "./session";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
 export type NavGroup = { label: string; items: NavItem[] };
@@ -25,9 +21,14 @@ export const NAV: NavGroup[] = [
   {
     label: "Payments",
     items: [
-      { href: "/admin/payments", label: "Overview", icon: LayoutDashboard },
-      { href: "/admin/payments/transactions", label: "Transactions", icon: CreditCard },
+      { href: "/admin/", label: "Overview", icon: LayoutDashboard },
+      { href: "/admin/transactions/", label: "Transactions", icon: CreditCard },
+      { href: "/admin/audit/", label: "Audit log", icon: ScrollText },
     ],
+  },
+  {
+    label: "Account",
+    items: [{ href: "/admin/settings/", label: "Security", icon: Settings }],
   },
 ];
 
@@ -45,6 +46,7 @@ function findPageTitle(path: string): string {
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = normalize(usePathname() ?? "");
+  const { user, logout } = useAdminSession();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const nav = (
@@ -83,7 +85,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const brand = (
     <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-adm-line px-5">
-      <Link href="/admin/payments" className="flex items-center gap-2.5 text-sm font-semibold text-adm-text">
+      <Link href="/admin/" className="flex items-center gap-2.5 text-sm font-semibold text-adm-text">
         <Image src="/logo.png" alt="" width={24} height={24} className="rounded-md" />
         Harvest<span className="text-adm-accent">Bot</span>
       </Link>
@@ -98,8 +100,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   );
 
   const footer = (
-    <div className="shrink-0 border-t border-adm-line px-3 py-3">
-      <SignOutButton full />
+    <div className="shrink-0 space-y-1 border-t border-adm-line px-3 py-3">
+      {user && (
+        <p className="truncate px-3 pb-1 text-xs text-adm-mute" title={user.email}>
+          {user.email}
+        </p>
+      )}
+      <Button size="sm" variant="ghost" onClick={() => void logout()} className="w-full justify-start">
+        <LogOut className="h-3.5 w-3.5" />
+        Sign out
+      </Button>
     </div>
   );
 
