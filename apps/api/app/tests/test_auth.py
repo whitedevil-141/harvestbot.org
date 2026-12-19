@@ -352,3 +352,23 @@ def test_the_cli_creates_an_admin_that_can_log_in(app_env, capsys):
     assert exit_.value.code == 0
     with TestClient(create_app()) as c:
         assert _login(c, email="ops@example.com").status_code == 200
+
+
+def test_clear_throttle_unlocks_an_account_locked_by_someone_elses_guesses(app_env, db_path, capsys):
+    from unittest import mock
+
+    from app import cli
+
+    seed_admin()
+    with TestClient(create_app()) as c:
+        for _ in range(5):
+            _login(c, password="wrong-wrong-wrong")
+        assert _login(c).status_code == 429  # locked, even for the owner
+
+    with mock.patch("sys.argv", ["app.cli", "clear-throttle", ADMIN_EMAIL.upper()]), pytest.raises(SystemExit) as done:
+        cli.main()
+    assert done.value.code == 0
+    assert "Cleared 5" in capsys.readouterr().out
+
+    with TestClient(create_app()) as c:
+        assert _login(c).status_code == 200

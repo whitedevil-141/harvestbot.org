@@ -82,6 +82,9 @@ docs/rls.sql         manual Row Level Security step, see below
 - Failed logins are counted in the database (so a restart does not reset them):
   5 per address+account, 20 per address, and 20 per account from any address.
 - Optional TOTP two-factor, enrolled from the dashboard.
+- The per-account cap means anyone who knows an admin's email can lock that
+  account by guessing wrongly. The owner unlocks it with
+  `python -m app.cli clear-throttle you@example.com`.
 
 In production set `SESSION_COOKIE_DOMAIN=.harvestbot.org` so the cookie set by
 `api.harvestbot.org` is also sent for pages on `harvestbot.org`.

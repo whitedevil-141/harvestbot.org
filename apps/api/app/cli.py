@@ -4,6 +4,7 @@
     python -m app.cli reset-password you@example.com
     python -m app.cli list-admins
     python -m app.cli revoke-sessions you@example.com
+    python -m app.cli clear-throttle you@example.com    # unlock after failed sign-ins
 
 There is no default account and no signup endpoint: the first admin is created
 here, by someone with shell access and DATABASE_URL.
@@ -16,10 +17,10 @@ import asyncio
 import getpass
 import sys
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.core.config import get_settings
-from app.db.models import AdminUser
+from app.db.models import AdminUser, AuthAttempt
 from app.db.session import create_engine, create_sessionmaker
 from app.modules.auth import passwords, service
 
@@ -65,6 +66,15 @@ async def _run(args: argparse.Namespace) -> int:
                     return 1
                 print(f"{await service.revoke_all(db, user.id)} session(s) revoked")
                 await db.commit()
+            elif args.command == "clear-throttle":
+                # The per-account failure cap is keyed on the email alone, so anyone
+                # who knows an admin's address can keep it locked. This is the way out.
+                email = service.normalize_email(args.email)
+                result = await db.execute(
+                    delete(AuthAttempt).where(AuthAttempt.email == email, AuthAttempt.succeeded.is_(False))
+                )
+                await db.commit()
+                print(f"Cleared {result.rowcount} failed sign-in attempt(s) for {email}")
             elif args.command == "list-admins":
                 for u in (await db.execute(select(AdminUser).order_by(AdminUser.created_at))).scalars():
                     print(
@@ -86,6 +96,7 @@ def main() -> None:
         p.add_argument("email")
         p.add_argument("--password", help="Avoid: visible in shell history. Prompted if omitted.")
     sub.add_parser("revoke-sessions").add_argument("email")
+    sub.add_parser("clear-throttle", help="Unlock an account locked by failed sign-ins").add_argument("email")
     sub.add_parser("list-admins")
     raise SystemExit(asyncio.run(_run(parser.parse_args())))
 

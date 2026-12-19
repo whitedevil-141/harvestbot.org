@@ -80,6 +80,10 @@ export function ReasonModal({
             The row stays in the database, marked as removed, and stops counting as revenue. Its reference stays
             reserved, so the same payment cannot be submitted again to claim a second license. You can restore it
             later.
+            <strong className="mt-2 block font-semibold">
+              This only changes the record. It does not revoke the buyer&apos;s license key or their Discord role;
+              do that separately if needed.
+            </strong>
           </Alert>
         ) : (
           <Alert tone="accent">The payment counts as revenue again and appears in the default list.</Alert>
