@@ -16,7 +16,10 @@ export type PlanOption = {
   aliases: string[];
 };
 
-// Limited-time sale. Flip SALE_ACTIVE to false to restore the regular prices.
+// First paint and offline fallback only. The prices shown (and accepted) are set
+// from the admin dashboard's Pricing page and fetched at runtime (see
+// hooks/usePlanOptions.ts); this only decides what shows if the API cannot be
+// reached. Keep it in step with the API's PRICING_MODE default (true = promo).
 export const SALE_ACTIVE = true;
 
 export const BINANCE_PAY_ID = "770585563";

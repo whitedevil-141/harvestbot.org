@@ -195,3 +195,31 @@ def test_the_price_helpers_honour_the_dashboard_choice():
     assert plans.current_mode() == "promo"
     with pytest.raises(ValueError):
         plans.set_runtime_mode("nonsense")
+
+
+class TestAGiftCardPaidAtTheOldPrice:
+    """Gift cards are redeemed at Binance before the amount is checked, so a card
+    bought for the previous price list is already spent when it is refused. It
+    must be recorded and alerted, never silently lost."""
+
+    def test_it_is_recorded_and_the_operator_is_alerted(self, app_env, db_path, monkeypatch):
+        monkeypatch.setenv("PAYMENT_APP_SECRET", "test-app-secret")
+        seed_admin()
+        app = create_app()
+        payments = FakePayments(binance=FakeBinance(amounts={"GIFT-1": Decimal("1")}))
+        payments._app = app
+        app.dependency_overrides[get_payments] = lambda: payments
+        with TestClient(app) as c:
+            r = c.post("/api/admin/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
+            c.headers["X-CSRF-Token"] = r.json()["csrf_token"]
+            set_mode(c, "regular")  # a $1 card is a promo price
+
+            resp = c.post("/api/website/payments/verify", json={"redeem_code": "GIFT-1"})
+            assert resp.status_code != 200 and "key" not in resp.json()
+
+            rows = sql(db_path, "SELECT reference_id, amount FROM verified_payments")
+            assert ("GIFT-1", 1) in [(ref, int(amt)) for ref, amt in rows]  # recorded: a replay now 409s
+            alerts = [e for e in payments.notifier.sent if e.get("title") == "Gift Cards Redeemed - Not Fulfilled"]
+            assert len(alerts) == 1
+            replay = c.post("/api/website/payments/verify", json={"redeem_code": "GIFT-1"})
+            assert replay.status_code == 409

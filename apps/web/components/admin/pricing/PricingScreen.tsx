@@ -180,8 +180,9 @@ function ConfirmChange({
           , starting now.
         </p>
         <Alert tone="accent">
-          A customer who already sent a payment at a price from the old list will be refused until it is switched
-          back, so change this when no one is mid-checkout.
+          Anyone paying at a price from the old list is refused. A crypto payment can be verified again after a
+          switch back, but a gift card is spent the moment it is redeemed: it is recorded and raises a Discord
+          alert, and you will need to resolve it by hand. Switch when no one is mid-checkout.
         </Alert>
         <Textarea
           label="Reason (optional)"
