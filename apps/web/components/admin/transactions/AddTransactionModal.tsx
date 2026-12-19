@@ -13,7 +13,7 @@ const COINS = [
 
 /**
  * Record a payment that happened outside the automatic flow (a bank transfer, a
- * PayPal payment, a gift). The reference is the idempotency key: adding one that
+ * gift). The reference is the idempotency key: adding one that
  * already exists, including a removed one, is refused rather than duplicated.
  */
 export function AddTransactionModal({

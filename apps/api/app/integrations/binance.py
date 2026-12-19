@@ -27,7 +27,6 @@ import httpx
 from app.core.config import Settings
 from app.core.logging import get_logger
 from app.integrations.errors import PaymentVerificationError
-from app.integrations.paypal_imap import PayPalMailbox
 from app.modules.payments.plans import adjust_amount
 
 log = get_logger(__name__)
@@ -71,7 +70,6 @@ class BinanceClient:
         self,
         settings: Settings,
         http: httpx.Client | None = None,
-        paypal: PayPalMailbox | None = None,
     ):
         self._settings = settings
         self._api_key = settings.binance_api_key
@@ -80,7 +78,6 @@ class BinanceClient:
         # pool); one we create here is ours to close.
         self._http = http or httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0))
         self._owns_http = http is None
-        self._paypal = paypal
 
         self._used_tx: set[str] = set()
         self._used_codes: set[str] = set()
@@ -289,16 +286,14 @@ class BinanceClient:
         transaction_id: str | None = None,
         coin: str = "USDT",
         limit: int = 20,
-        paypal_trx_id: str | None = None,
         redeem_code: str | None = None,
     ) -> Decimal:
-        """Verify a payment, in priority order: Binance TX, PayPal, gift card.
+        """Verify a payment, in priority order: Binance TX, then gift card.
 
         Returns the tier amount in USDT, or 0 if nothing matched.
         """
         try:
             tx_id_clean = (transaction_id or "").strip()
-            paypal_id_clean = (paypal_trx_id or "").strip()
             redeem_code_clean = (redeem_code or "").strip()
 
             # 1. Binance deposit
@@ -326,17 +321,7 @@ class BinanceClient:
                     log.info("binance deposit matched", extra={"extra": {"amount": str(amount)}})
                     return amount
 
-            # 2. PayPal
-            if paypal_id_clean and not self.is_tx_used(paypal_id_clean):
-                paypal_amount = self._paypal.amount_for_transaction(paypal_id_clean) if self._paypal else None
-                if paypal_amount is not None:
-                    amount = adjust_amount(Decimal(str(paypal_amount)))
-                    if amount > 0:
-                        self.mark_tx_used(paypal_id_clean)
-                        log.info("paypal matched", extra={"extra": {"amount": str(amount)}})
-                        return amount
-
-            # 3. Gift card
+            # 2. Gift card
             if redeem_code_clean:
                 amount = adjust_amount(self.redeem_amount(redeem_code_clean))
                 if amount > 0:

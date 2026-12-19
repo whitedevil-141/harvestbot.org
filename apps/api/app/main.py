@@ -43,7 +43,7 @@ async def lifespan(app: FastAPI):
     ):
         raise RuntimeError(f"configuration incomplete: {problems}")
 
-    # Blocking provider calls (Binance, KeyAuth, IMAP) run in threads; see
+    # Blocking provider calls (Binance, KeyAuth) run in threads; see
     # app/core/concurrency.py for why the default executor is too small.
     configure_executor()
 

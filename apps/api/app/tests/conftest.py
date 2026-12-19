@@ -40,9 +40,6 @@ _CREDENTIAL_VARS = (
     "DISCORD_WEBHOOK_URL",
     "DISCORD_BOT_TOKEN",
     "DISCORD_CLIENT_SECRET",
-    "EMAIL_USER",
-    "EMAIL_PASS",
-    "IMAP_SERVER",
 )
 
 ADMIN_EMAIL = "admin@example.com"

@@ -21,7 +21,6 @@ from app.integrations.binance import BinanceClient
 from app.integrations.keyauth import KeyAuthClient
 from app.integrations.keyauth_cache import KeyAuthStatsCache
 from app.integrations.notifications import DiscordNotifier
-from app.integrations.paypal_imap import PayPalMailbox
 
 log = get_logger(__name__)
 
@@ -45,14 +44,13 @@ async def build_payment_container(
     # One pool each, shared by every payment collaborator.
     http_sync = httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0))
     http_async = httpx.AsyncClient(timeout=httpx.Timeout(settings.keyauth_refresh_timeout_seconds, connect=2.0))
-    paypal = PayPalMailbox(server=settings.imap_server, user=settings.email_user, password=settings.email_pass)
     cache = KeyAuthStatsCache(settings, http_async)
 
     container = PaymentContainer(
         http_sync=http_sync,
         http_async=http_async,
         sessionmaker=sessionmaker,
-        binance=BinanceClient(settings, http=http_sync, paypal=paypal),
+        binance=BinanceClient(settings, http=http_sync),
         keyauth=KeyAuthClient(settings, http_sync),
         keyauth_cache=cache,
         notifier=DiscordNotifier(settings, http_async),

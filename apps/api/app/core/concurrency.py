@@ -7,7 +7,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-# Every payment operation (Supabase, Binance, KeyAuth, IMAP) is blocking and
+# Every payment operation (Supabase, Binance, KeyAuth) is blocking and
 # reaches the event loop through a thread. asyncio's default executor caps at
 # min(32, cpu_count + 4) — six threads on a 2-core VPS — while verify
 # concurrency alone is 20, each making several sequential calls. Left at the

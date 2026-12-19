@@ -63,7 +63,7 @@ app/
     discord/         OAuth login/callback, role webhook
     stats/           public stats, /vars/resources
     system/          health, admin diagnostics
-  integrations/      Binance, KeyAuth, IMAP, notifications
+  integrations/      Binance, KeyAuth, notifications
 alembic/             migrations
 docs/openapi.json    committed API spec (the web app generates its types from it)
 docs/rls.sql         manual Row Level Security step, see below

@@ -36,4 +36,4 @@ export function SourceBadge({ source }: { source: string }) {
 /** Where a row's money is counted. Only completed payments are revenue. */
 export const countsAsRevenue = (tx: Pick<Transaction, "status">) => tx.status === "completed";
 
-export const NETWORK_SUGGESTIONS = ["TRX", "LTC", "BINANCE_PAY", "REDEEM", "PAYPAL", "OTHER"];
+export const NETWORK_SUGGESTIONS = ["TRX", "LTC", "BINANCE_PAY", "REDEEM", "OTHER"];

@@ -100,10 +100,6 @@ class Settings(BaseSettings):
     )
     discord_api_base: str = "https://discord.com/api"
 
-    email_user: str = ""
-    email_pass: str = ""
-    imap_server: str = ""
-
     verify_timeout_seconds: float = 25.0
     verify_concurrency_limit: int = 20
 
