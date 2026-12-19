@@ -5,6 +5,7 @@ Binance Pay's several response shapes, and redeem error formatting — since
 those are where a transcription error would silently change what a customer
 gets charged for.
 """
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -33,15 +34,28 @@ class TestAdjustAmount:
         "received,expected",
         [
             # Exact tier prices.
-            ("25", 25), ("6", 6), ("3", 3), ("1", 1),
+            ("25", 25),
+            ("6", 6),
+            ("3", 3),
+            ("1", 1),
             # Slightly short after network fees — still pays for the tier.
-            ("24.8", 25), ("5.8", 6), ("2.8", 3), ("0.8", 1),
+            ("24.8", 25),
+            ("5.8", 6),
+            ("2.8", 3),
+            ("0.8", 1),
             # Just under each floor drops to the tier below.
-            ("24.79", 6), ("5.79", 3), ("2.79", 1), ("0.79", 0),
+            ("24.79", 6),
+            ("5.79", 3),
+            ("2.79", 1),
+            ("0.79", 0),
             # Regular prices snap down to the promo tier they cover.
-            ("35", 25), ("8", 6), ("5", 3), ("2", 1),
+            ("35", 25),
+            ("8", 6),
+            ("5", 3),
+            ("2", 1),
             # Overpaying does not buy a higher tier.
-            ("100", 25), ("24", 6),
+            ("100", 25),
+            ("24", 6),
             ("0", 0),
         ],
     )
@@ -52,13 +66,23 @@ class TestAdjustAmount:
         "received,expected",
         [
             # Exact tier prices.
-            ("35", 35), ("8", 8), ("5", 5), ("2", 2),
+            ("35", 35),
+            ("8", 8),
+            ("5", 5),
+            ("2", 2),
             # Slightly short after network fees — still pays for the tier.
-            ("34.8", 35), ("7.8", 8), ("4.8", 5), ("1.8", 2),
+            ("34.8", 35),
+            ("7.8", 8),
+            ("4.8", 5),
+            ("1.8", 2),
             # Just under each floor drops to the tier below.
-            ("34.79", 8), ("7.79", 5), ("4.79", 2), ("1.79", 0),
+            ("34.79", 8),
+            ("7.79", 5),
+            ("4.79", 2),
+            ("1.79", 0),
             # Overpaying does not buy a higher tier.
-            ("100", 35), ("34", 8),
+            ("100", 35),
+            ("34", 8),
             ("0", 0),
         ],
     )
@@ -68,9 +92,16 @@ class TestAdjustAmount:
     @pytest.mark.parametrize(
         "received,expected",
         [
-            ("0.8", 1), ("1.8", 2), ("2.8", 3), ("4.8", 5),
-            ("5.8", 6), ("7.8", 8), ("24.8", 25), ("34.8", 35),
-            ("0.79", 0), ("100", 35),
+            ("0.8", 1),
+            ("1.8", 2),
+            ("2.8", 3),
+            ("4.8", 5),
+            ("5.8", 6),
+            ("7.8", 8),
+            ("24.8", 25),
+            ("34.8", 35),
+            ("0.79", 0),
+            ("100", 35),
         ],
     )
     def test_snaps_to_tier_both(self, received, expected):
@@ -168,9 +199,7 @@ class TestBinanceClient:
 
     def test_reports_unconfigured(self):
         assert self._client().configured is False
-        assert self._client(
-            binance_api_key="k", binance_api_secret="s"
-        ).configured is True
+        assert self._client(binance_api_key="k", binance_api_secret="s").configured is True
 
     def test_unconfigured_calls_return_empty_rather_than_raising(self):
         """A missing credential must degrade, not 500 the request."""

@@ -1,4 +1,5 @@
 """Structured (JSON) logging so logs are queryable in any platform."""
+
 from __future__ import annotations
 
 import json

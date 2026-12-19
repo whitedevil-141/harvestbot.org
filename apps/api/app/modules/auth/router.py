@@ -1,4 +1,5 @@
 """Admin auth endpoints, mounted at /api/admin/auth."""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -70,9 +71,13 @@ async def login(
     ip = client_ip(request)
     try:
         issued = await service.login(
-            db, settings,
-            email=body.email, password=body.password, totp_code=body.totp_code,
-            ip=ip, user_agent=request.headers.get("user-agent"),
+            db,
+            settings,
+            email=body.email,
+            password=body.password,
+            totp_code=body.totp_code,
+            ip=ip,
+            user_agent=request.headers.get("user-agent"),
         )
     except service.Throttled as exc:
         log.warning("admin login throttled", extra={"extra": {"ip": ip}})
@@ -137,8 +142,12 @@ async def change_password(
 ) -> None:
     try:
         await service.change_password(
-            db, ctx.user, current=body.current_password, new=body.new_password,
-            keep_session_id=ctx.session.id, ip=ctx.ip,
+            db,
+            ctx.user,
+            current=body.current_password,
+            new=body.new_password,
+            keep_session_id=ctx.session.id,
+            ip=ctx.ip,
         )
     except service.InvalidCredentials:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is incorrect")
@@ -154,8 +163,12 @@ async def sessions(
     rows = await service.list_sessions(db, ctx.user.id)
     return [
         SessionOut(
-            id=s.id, created_at=s.created_at, last_seen_at=s.last_seen_at,
-            expires_at=s.expires_at, ip=s.ip, user_agent=s.user_agent,
+            id=s.id,
+            created_at=s.created_at,
+            last_seen_at=s.last_seen_at,
+            expires_at=s.expires_at,
+            ip=s.ip,
+            user_agent=s.user_agent,
             current=s.id == ctx.session.id,
         )
         for s in rows

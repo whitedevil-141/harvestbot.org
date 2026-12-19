@@ -1,4 +1,5 @@
 """FastAPI application entry point."""
+
 from __future__ import annotations
 
 import time
@@ -33,8 +34,10 @@ async def lifespan(app: FastAPI):
         log.warning("config", extra={"extra": {"problem": problem}})
     # Fail fast only where a half-configured service would take real money
     # without being able to deliver, or leave the admin surface unusable.
-    if problems and settings.environment == "prod" and any(
-        not p.startswith(("CMC_API_KEY", "PAYMENT_APP_SECRET")) for p in problems
+    if (
+        problems
+        and settings.environment == "prod"
+        and any(not p.startswith(("CMC_API_KEY", "PAYMENT_APP_SECRET")) for p in problems)
     ):
         raise RuntimeError(f"configuration incomplete: {problems}")
 

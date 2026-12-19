@@ -8,6 +8,7 @@ that must be remembered separately is an alias that eventually gets forgotten.
 
 The admin surface (/api/admin/*) is new and has no legacy paths.
 """
+
 from __future__ import annotations
 
 from fastapi import APIRouter, FastAPI

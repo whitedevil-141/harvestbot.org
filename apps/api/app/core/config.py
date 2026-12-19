@@ -5,6 +5,7 @@ staging and prod. Every field has a blank/no-op default so `Settings()` never
 raises; what a live deployment actually needs is validated in the lifespan
 (see `config_problems`), where dev and prod can be told apart.
 """
+
 from __future__ import annotations
 
 from functools import lru_cache
@@ -47,10 +48,7 @@ class Settings(BaseSettings):
     # Explicit origins only: the admin session is a credentialed cookie, which
     # a wildcard origin cannot carry. These are also the origins an admin
     # state-changing request may come from (see modules/auth/deps.py).
-    cors_origins: str = (
-        "http://localhost:3000,http://127.0.0.1:3000,"
-        "https://harvestbot.org,https://www.harvestbot.org"
-    )
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,https://harvestbot.org,https://www.harvestbot.org"
 
     # ---- Admin sessions ----------------------------------------------------
     # Opaque tokens stored hashed server-side. Sliding idle timeout, hard
@@ -67,8 +65,9 @@ class Settings(BaseSettings):
 
     # Login throttling (persisted, so it survives restarts and replicas).
     login_window_seconds: int = 15 * 60
-    login_max_failures_per_identity: int = 5   # per (ip, email)
-    login_max_failures_per_ip: int = 20        # per ip, any email
+    login_max_failures_per_identity: int = 5  # per (ip, email)
+    login_max_failures_per_ip: int = 20  # per ip, any email
+    login_max_failures_per_email: int = 20  # per email, any ip (defeats rotating source addresses)
 
     # ---- Payments ----------------------------------------------------------
     # None auto-detects from credentials; an explicit false makes the payment
@@ -76,38 +75,26 @@ class Settings(BaseSettings):
     payments_enabled: bool | None = None
     pricing_mode: Literal["promo", "regular", "both"] = "promo"
 
-    binance_api_key: str = Field(
-        "", validation_alias=AliasChoices("BINANCE_API_KEY", "API_KEY")
-    )
-    binance_api_secret: str = Field(
-        "", validation_alias=AliasChoices("BINANCE_API_SECRET", "API_SECRET")
-    )
+    binance_api_key: str = Field("", validation_alias=AliasChoices("BINANCE_API_KEY", "API_KEY"))
+    binance_api_secret: str = Field("", validation_alias=AliasChoices("BINANCE_API_SECRET", "API_SECRET"))
     cmc_api_key: str = ""
     cmc_price_ttl_seconds: int = 86400
 
-    keyauth_api_url: str = Field(
-        "", validation_alias=AliasChoices("KEYAUTH_API_URL", "API_URL")
-    )
-    keyauth_seller_key: str = Field(
-        "", validation_alias=AliasChoices("KEYAUTH_SELLER_KEY", "SELLER_KEY")
-    )
+    keyauth_api_url: str = Field("", validation_alias=AliasChoices("KEYAUTH_API_URL", "API_URL"))
+    keyauth_seller_key: str = Field("", validation_alias=AliasChoices("KEYAUTH_SELLER_KEY", "SELLER_KEY"))
     keyauth_cache_ttl_seconds: int = 30
     keyauth_stale_max_seconds: int = 600
     keyauth_refresh_timeout_seconds: float = 6.0
 
     # Shared secret for the machine-to-machine /vars/resources route.
-    payment_app_secret: str = Field(
-        "", validation_alias=AliasChoices("PAYMENT_APP_SECRET", "APP_SECRET")
-    )
+    payment_app_secret: str = Field("", validation_alias=AliasChoices("PAYMENT_APP_SECRET", "APP_SECRET"))
 
     discord_webhook_url: str = ""
     discord_client_id: str = ""
     discord_client_secret: str = ""
     discord_redirect_uri: str = ""
     discord_bot_token: str = ""
-    discord_guild_id: str = Field(
-        "", validation_alias=AliasChoices("DISCORD_GUILD_ID", "GUILD_ID")
-    )
+    discord_guild_id: str = Field("", validation_alias=AliasChoices("DISCORD_GUILD_ID", "GUILD_ID"))
     discord_premium_role_id: str = Field(
         "", validation_alias=AliasChoices("DISCORD_PREMIUM_ROLE_ID", "PREMIUM_ROLE_ID")
     )
@@ -175,16 +162,14 @@ class Settings(BaseSettings):
         """The configured URL with an async driver."""
         url = self.database_url.strip()
         if url.startswith("postgres://"):
-            url = "postgresql://" + url[len("postgres://"):]
+            url = "postgresql://" + url[len("postgres://") :]
         if url.startswith("postgresql://"):
-            url = "postgresql+asyncpg://" + url[len("postgresql://"):]
+            url = "postgresql+asyncpg://" + url[len("postgresql://") :]
         return url
 
     @property
     def payments_configured(self) -> bool:
-        return bool(
-            self.binance_api_key and self.binance_api_secret and self.database_url
-        )
+        return bool(self.binance_api_key and self.binance_api_secret and self.database_url)
 
     @property
     def payments_active(self) -> bool:
@@ -207,15 +192,12 @@ class Settings(BaseSettings):
                 problems.append("BINANCE_API_KEY / BINANCE_API_SECRET missing")
             if not self.keyauth_api_url or not self.keyauth_seller_key:
                 problems.append(
-                    "KEYAUTH_API_URL / KEYAUTH_SELLER_KEY missing: license "
-                    "generation and the stats endpoint will fail"
+                    "KEYAUTH_API_URL / KEYAUTH_SELLER_KEY missing: license generation and the stats endpoint will fail"
                 )
             if not self.cmc_api_key:
                 problems.append("CMC_API_KEY missing: USD->LTC quoting will fail")
         if not self.payment_app_secret:
-            problems.append(
-                "PAYMENT_APP_SECRET blank: /vars/resources will reject every request"
-            )
+            problems.append("PAYMENT_APP_SECRET blank: /vars/resources will reject every request")
         return problems
 
 

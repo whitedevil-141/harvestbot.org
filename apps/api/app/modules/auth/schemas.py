@@ -1,4 +1,5 @@
 """Request/response models for the admin auth endpoints."""
+
 from __future__ import annotations
 
 from datetime import datetime

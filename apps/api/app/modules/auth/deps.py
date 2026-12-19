@@ -9,6 +9,7 @@ a safe method it also enforces two CSRF defences:
   /login and /me, never in a cookie, so a cross-site page cannot read or
   forge it).
 """
+
 from __future__ import annotations
 
 import hmac

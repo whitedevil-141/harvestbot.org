@@ -9,6 +9,7 @@ The "production" fixture recreates verified_payments and discord_users with the
 exact shape reported by the live database (GENERATED ALWAYS identity, unnamed
 check constraint, key NOT NULL with no default), seeds rows, and migrates.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -74,7 +75,11 @@ def _alembic(db: str, *args: str) -> subprocess.CompletedProcess:
     env = {**os.environ, "DATABASE_URL": _dsn(db), "PAYMENTS_ENABLED": "false"}
     return subprocess.run(
         [sys.executable, "-m", "alembic", *args],
-        cwd=API_DIR, env=env, capture_output=True, text=True, timeout=120,
+        cwd=API_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
     )
 
 
@@ -86,14 +91,20 @@ async def _migrate(db: str, *args: str) -> None:
 async def test_migrating_a_production_shaped_database_loses_nothing(fresh_db):
     conn = await _connect(fresh_db)
     await conn.execute(PROD_SHAPE)
-    before = await conn.fetch("SELECT id, reference_id, amount, coin, network, key, verified_at FROM verified_payments ORDER BY id")
+    before = await conn.fetch(
+        "SELECT id, reference_id, amount, coin, network, key, verified_at FROM verified_payments ORDER BY id"
+    )
 
     await _migrate(fresh_db)
 
-    after = await conn.fetch("SELECT id, reference_id, amount, coin, network, key, verified_at FROM verified_payments ORDER BY id")
+    after = await conn.fetch(
+        "SELECT id, reference_id, amount, coin, network, key, verified_at FROM verified_payments ORDER BY id"
+    )
     assert [tuple(r) for r in after] == [tuple(r) for r in before], "existing rows changed"
 
-    row = await conn.fetchrow("SELECT status, source, note, created_by, voided_at, void_reason FROM verified_payments WHERE reference_id='tx-1'")
+    row = await conn.fetchrow(
+        "SELECT status, source, note, created_by, voided_at, void_reason FROM verified_payments WHERE reference_id='tx-1'"
+    )
     assert (row["status"], row["source"]) == ("completed", "auto")
     assert row["voided_at"] is None and row["void_reason"] is None
 
@@ -122,7 +133,15 @@ async def test_a_clean_database_gets_the_whole_schema(fresh_db):
     await _migrate(fresh_db)
     conn = await _connect(fresh_db)
     tables = {r["tablename"] for r in await conn.fetch("SELECT tablename FROM pg_tables WHERE schemaname='public'")}
-    assert {"verified_payments", "discord_users", "admin_users", "admin_sessions", "auth_attempts", "audit_log", "alembic_version"} <= tables
+    assert {
+        "verified_payments",
+        "discord_users",
+        "admin_users",
+        "admin_sessions",
+        "auth_attempts",
+        "audit_log",
+        "alembic_version",
+    } <= tables
     await conn.close()
 
 
@@ -137,7 +156,9 @@ async def test_new_tables_are_locked_away_from_the_public_api_roles(fresh_db):
     await admin.close()
 
     conn = await _connect(fresh_db)
-    await conn.execute("CREATE TABLE verified_payments (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, reference_id text NOT NULL UNIQUE, amount numeric NOT NULL, coin text NOT NULL, network text, key text NOT NULL, order_id text, transaction_id text, verified_at timestamptz NOT NULL DEFAULT now())")
+    await conn.execute(
+        "CREATE TABLE verified_payments (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, reference_id text NOT NULL UNIQUE, amount numeric NOT NULL, coin text NOT NULL, network text, key text NOT NULL, order_id text, transaction_id text, verified_at timestamptz NOT NULL DEFAULT now())"
+    )
     await conn.execute("GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated")
     await conn.execute("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated")
     await _migrate(fresh_db)
@@ -145,7 +166,10 @@ async def test_new_tables_are_locked_away_from_the_public_api_roles(fresh_db):
     for table in ("admin_users", "admin_sessions", "auth_attempts", "audit_log"):
         assert await conn.fetchval("SELECT relrowsecurity FROM pg_class WHERE relname=$1", table) is True, table
         for role in ("anon", "authenticated"):
-            assert await conn.fetchval("SELECT has_table_privilege($1, $2, 'SELECT')", role, table) is False, (role, table)
+            assert await conn.fetchval("SELECT has_table_privilege($1, $2, 'SELECT')", role, table) is False, (
+                role,
+                table,
+            )
     await conn.close()
 
 
@@ -212,14 +236,26 @@ async def test_the_app_boots_and_serves_admin_login_on_postgres(fresh_db, monkey
 
     def drive():
         with TestClient(create_app()) as c:
-            r = c.post("/api/admin/auth/login", json={"email": "pg@example.com", "password": "correct horse battery staple"})
+            r = c.post(
+                "/api/admin/auth/login", json={"email": "pg@example.com", "password": "correct horse battery staple"}
+            )
             assert r.status_code == 200, r.text
             h = {"X-CSRF-Token": r.json()["csrf_token"]}
-            created = c.post("/api/admin/transactions", headers=h, json={"reference_id": "pg-1", "amount": "6", "network": "TRX"})
+            created = c.post(
+                "/api/admin/transactions", headers=h, json={"reference_id": "pg-1", "amount": "6", "network": "TRX"}
+            )
             assert created.status_code == 201, created.text
             tid = created.json()["id"]
-            assert c.post("/api/admin/transactions", headers=h, json={"reference_id": "pg-1", "amount": "6", "network": "TRX"}).status_code == 409
-            assert c.post(f"/api/admin/transactions/{tid}/void", headers=h, json={"reason": "postgres check"}).status_code == 200
+            assert (
+                c.post(
+                    "/api/admin/transactions", headers=h, json={"reference_id": "pg-1", "amount": "6", "network": "TRX"}
+                ).status_code
+                == 409
+            )
+            assert (
+                c.post(f"/api/admin/transactions/{tid}/void", headers=h, json={"reason": "postgres check"}).status_code
+                == 200
+            )
             assert c.get("/api/admin/transactions").json()["total"] == 0
             assert c.get("/api/admin/overview").status_code == 200
             assert c.get("/api/admin/transactions/export.csv").status_code == 200

@@ -4,6 +4,7 @@ conftest blanks production credentials and blocks real HTTP. Both are silent
 when they work, so a regression in either would go unnoticed until the day the
 suite charged a real payment provider. These tests fail loudly instead.
 """
+
 from __future__ import annotations
 
 import os

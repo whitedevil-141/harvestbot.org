@@ -1,4 +1,5 @@
 """Persistence for Discord users (table shared with the Discord bot)."""
+
 from __future__ import annotations
 
 from sqlalchemy import select

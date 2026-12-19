@@ -1,4 +1,5 @@
 """Operator diagnostics, behind admin auth."""
+
 from __future__ import annotations
 
 import time

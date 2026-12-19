@@ -6,6 +6,7 @@ Committed rather than generated at build time so a frontend can run its type
 generator against a file in the repository, without booting the API or holding
 any credentials. Re-run this after changing the route surface.
 """
+
 from __future__ import annotations
 
 import json

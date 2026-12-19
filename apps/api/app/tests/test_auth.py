@@ -1,4 +1,5 @@
 """Admin authentication: login, sessions, CSRF, throttling, 2FA."""
+
 from __future__ import annotations
 
 import pyotp
@@ -52,7 +53,10 @@ class TestLogin:
     def test_me_reports_signed_out_without_an_error(self, anon):
         r = anon.get("/api/admin/auth/me")
         assert r.status_code == 200 and r.json() == {
-            "authenticated": False, "user": None, "csrf_token": None, "expires_at": None,
+            "authenticated": False,
+            "user": None,
+            "csrf_token": None,
+            "expires_at": None,
         }
 
     def test_the_password_is_hashed_with_argon2id(self, anon, db_path):
@@ -66,6 +70,49 @@ class TestThrottling:
         r = _login(anon)  # correct password, but throttled
         assert r.status_code == 429
         assert int(r.headers["Retry-After"]) > 0
+
+    def test_a_forged_forwarded_for_header_does_not_dodge_the_throttle(self, anon):
+        """Each guess claims a fresh source address. The limiter must key on the
+        socket peer, not on a header the attacker controls."""
+        for i in range(5):
+            r = anon.post(
+                LOGIN,
+                json={"email": ADMIN_EMAIL, "password": "wrong-wrong-wrong"},
+                headers={"X-Forwarded-For": f"203.0.113.{i}", "X-Real-IP": f"198.51.100.{i}"},
+            )
+            assert r.status_code == 401
+        r = anon.post(
+            LOGIN,
+            json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD},
+            headers={"X-Forwarded-For": "203.0.113.250"},
+        )
+        assert r.status_code == 429
+
+    def test_failures_from_many_addresses_still_lock_one_account(self, anon, db_path):
+        """A distributed guesser spreads attempts over many IPs, so no single
+        (ip, email) bucket fills. The per-account cap catches it."""
+        from datetime import datetime, timezone
+
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        for i in range(20):
+            sql(
+                db_path,
+                "INSERT INTO auth_attempts (created_at, ip, email, succeeded) VALUES (?,?,?,0)",
+                (now, f"198.51.100.{i}", ADMIN_EMAIL),
+            )
+        assert _login(anon).status_code == 429  # the real password, from a fresh address
+
+    def test_other_accounts_are_unaffected_by_that_lock(self, anon, db_path):
+        from datetime import datetime, timezone
+
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        for i in range(20):
+            sql(
+                db_path,
+                "INSERT INTO auth_attempts (created_at, ip, email, succeeded) VALUES (?,?,?,0)",
+                (now, f"198.51.100.{i}", "someone-else@example.com"),
+            )
+        assert _login(anon).status_code == 200
 
     def test_a_good_login_forgives_earlier_typos(self, anon):
         for _ in range(3):
@@ -117,20 +164,17 @@ class TestGuard:
 
     def test_login_from_a_foreign_origin_is_rejected(self, anon):
         r = anon.post(
-            LOGIN, json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD},
+            LOGIN,
+            json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD},
             headers={"Origin": "https://evil.example"},
         )
         assert r.status_code == 403
 
     def test_cors_allows_credentials_for_the_site_only(self, anon):
-        ok = anon.options(
-            LOGIN, headers={"Origin": "http://localhost:3000", "Access-Control-Request-Method": "POST"}
-        )
+        ok = anon.options(LOGIN, headers={"Origin": "http://localhost:3000", "Access-Control-Request-Method": "POST"})
         assert ok.headers["access-control-allow-origin"] == "http://localhost:3000"
         assert ok.headers["access-control-allow-credentials"] == "true"
-        bad = anon.options(
-            LOGIN, headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"}
-        )
+        bad = anon.options(LOGIN, headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"})
         assert "access-control-allow-origin" not in bad.headers
 
 
@@ -186,7 +230,9 @@ class TestSessions:
         listed = anon.get("/api/admin/auth/sessions").json()
         assert len(listed) == 2 and sum(s["current"] for s in listed) == 1
         victim = next(s for s in listed if not s["current"])
-        assert anon.delete(f"/api/admin/auth/sessions/{victim['id']}", headers={"X-CSRF-Token": csrf}).status_code == 204
+        assert (
+            anon.delete(f"/api/admin/auth/sessions/{victim['id']}", headers={"X-CSRF-Token": csrf}).status_code == 204
+        )
         assert len(anon.get("/api/admin/auth/sessions").json()) == 1
 
 
@@ -201,19 +247,21 @@ class TestPasswordChange:
         with TestClient(create_app()) as other:
             _login(other)
             r = anon.post(
-                "/api/admin/auth/change-password", headers=self._csrf(anon),
+                "/api/admin/auth/change-password",
+                headers=self._csrf(anon),
                 json={"current_password": ADMIN_PASSWORD, "new_password": self.NEW},
             )
             assert r.status_code == 204
             assert other.get("/api/admin/transactions").status_code == 401  # kicked out
-        assert anon.get("/api/admin/transactions").status_code == 200       # this one stays
+        assert anon.get("/api/admin/transactions").status_code == 200  # this one stays
         assert _login(anon, password=ADMIN_PASSWORD).status_code == 401
         assert _login(anon, password=self.NEW).status_code == 200
 
     def test_requires_the_current_password(self, anon):
         _login(anon)
         r = anon.post(
-            "/api/admin/auth/change-password", headers=self._csrf(anon),
+            "/api/admin/auth/change-password",
+            headers=self._csrf(anon),
             json={"current_password": "wrong-wrong-wrong", "new_password": self.NEW},
         )
         assert r.status_code == 400
@@ -221,7 +269,8 @@ class TestPasswordChange:
     def test_enforces_the_password_policy(self, anon):
         _login(anon)
         r = anon.post(
-            "/api/admin/auth/change-password", headers=self._csrf(anon),
+            "/api/admin/auth/change-password",
+            headers=self._csrf(anon),
             json={"current_password": ADMIN_PASSWORD, "new_password": "short"},
         )
         assert r.status_code == 422
@@ -265,12 +314,14 @@ class TestTwoFactor:
         _login(anon)
         secret = self._enable(anon)
         bad = anon.post(
-            "/api/admin/auth/totp/disable", headers=self._csrf(anon),
+            "/api/admin/auth/totp/disable",
+            headers=self._csrf(anon),
             json={"password": "wrong-wrong-wrong", "code": pyotp.TOTP(secret).now()},
         )
         assert bad.status_code == 400
         ok = anon.post(
-            "/api/admin/auth/totp/disable", headers=self._csrf(anon),
+            "/api/admin/auth/totp/disable",
+            headers=self._csrf(anon),
             json={"password": ADMIN_PASSWORD, "code": pyotp.TOTP(secret).now()},
         )
         assert ok.status_code == 204

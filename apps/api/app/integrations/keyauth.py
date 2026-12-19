@@ -4,6 +4,7 @@ KeyAuth authenticates with the seller key as a query parameter and returns
 either JSON or bare text depending on the call, so both shapes are supported
 here. Every method is blocking and must be reached through run_blocking().
 """
+
 from __future__ import annotations
 
 import urllib.parse
@@ -118,9 +119,6 @@ class KeyAuthClient:
     def edit_var(self, varid: str, data: str) -> None:
         if not self.configured:
             raise KeyAuthNotConfigured("KeyAuth not configured")
-        url = (
-            f"{self._api_url}?sellerkey={self._seller_key}&type=editvar"
-            f"&varid={varid}&data={urllib.parse.quote(data)}"
-        )
+        url = f"{self._api_url}?sellerkey={self._seller_key}&type=editvar&varid={varid}&data={urllib.parse.quote(data)}"
         resp = self._http.get(url)
         resp.raise_for_status()

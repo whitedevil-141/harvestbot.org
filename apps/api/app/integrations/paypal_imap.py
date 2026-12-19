@@ -5,6 +5,7 @@ reached through run_blocking(). Called directly from a route it would stall the
 event loop for the duration of an IMAP round trip — which, after the merge,
 also stalls every in-flight chat turn.
 """
+
 from __future__ import annotations
 
 import email

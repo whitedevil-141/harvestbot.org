@@ -1,4 +1,5 @@
 """Payment webhook: /api/payment/webhook"""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -15,9 +16,7 @@ log = get_logger(__name__)
 router = APIRouter(prefix="/payment", tags=["webhook"])
 
 
-async def assign_premium(
-    discord_id: str, settings: Settings, payments: PaymentContainer
-) -> None:
+async def assign_premium(discord_id: str, settings: Settings, payments: PaymentContainer) -> None:
     await payments.http_async.put(
         f"{settings.discord_api_base}/guilds/{settings.discord_guild_id}"
         f"/members/{discord_id}/roles/{settings.discord_premium_role_id}",

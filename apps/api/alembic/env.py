@@ -1,4 +1,5 @@
 """Alembic environment. Runs migrations through the app's async engine."""
+
 from __future__ import annotations
 
 import asyncio

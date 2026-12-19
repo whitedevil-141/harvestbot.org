@@ -3,6 +3,7 @@
 `record` only adds the row to the session: the caller commits, so the audit
 entry and the change it describes land in the same transaction or not at all.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -60,10 +61,14 @@ async def list_entries(
 
     total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
     rows = (
-        await db.execute(
-            stmt.order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
-            .offset((page - 1) * page_size)
-            .limit(page_size)
+        (
+            await db.execute(
+                stmt.order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+                .offset((page - 1) * page_size)
+                .limit(page_size)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return list(rows), total

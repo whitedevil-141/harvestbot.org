@@ -1,5 +1,6 @@
 """docs/openapi.json is committed so the web app can generate types from it
 without booting the API. Fail if it drifts from the live app."""
+
 from __future__ import annotations
 
 import json

@@ -5,6 +5,7 @@ Built once at startup and stored on `app.state`; routes receive it through
 is None and the payment routes answer 503 -- a truthful "not configured" rather
 than a 500 from deep inside a half-built client.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -43,12 +44,8 @@ async def build_payment_container(
 ) -> PaymentContainer:
     # One pool each, shared by every payment collaborator.
     http_sync = httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0))
-    http_async = httpx.AsyncClient(
-        timeout=httpx.Timeout(settings.keyauth_refresh_timeout_seconds, connect=2.0)
-    )
-    paypal = PayPalMailbox(
-        server=settings.imap_server, user=settings.email_user, password=settings.email_pass
-    )
+    http_async = httpx.AsyncClient(timeout=httpx.Timeout(settings.keyauth_refresh_timeout_seconds, connect=2.0))
+    paypal = PayPalMailbox(server=settings.imap_server, user=settings.email_user, password=settings.email_pass)
     cache = KeyAuthStatsCache(settings, http_async)
 
     container = PaymentContainer(

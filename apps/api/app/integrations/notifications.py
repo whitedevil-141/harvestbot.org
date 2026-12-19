@@ -4,6 +4,7 @@ Sends are async. The original posted through a synchronous client from inside
 async request handlers, blocking the event loop on every successful payment —
 which, now that the same loop serves chat turns, would stall unrelated users.
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -96,9 +97,7 @@ class DiscordNotifier:
             description = f"A license key has been delivered via {source}."
         if existing_username:
             title = "License Extended"
-            description = message or (
-                f"An existing user was extended via {source or 'payment verification'}."
-            )
+            description = message or (f"An existing user was extended via {source or 'payment verification'}.")
 
         await self.send_embed(title=title, description=description, fields=fields)
 

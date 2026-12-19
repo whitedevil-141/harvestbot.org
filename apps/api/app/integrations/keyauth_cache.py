@@ -5,6 +5,7 @@ heavy upstream, so it is served from cache. Three tiers: fresh (served
 directly), stale-but-acceptable (served while a refresh runs in the
 background), and too old (the caller decides how to degrade).
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -59,14 +60,11 @@ class KeyAuthStatsCache:
         if not self.configured:
             raise RuntimeError("KeyAuth not configured")
 
-        url = (
-            f"{self._settings.keyauth_api_url}?"
-            + urllib.parse.urlencode(
-                {
-                    "sellerkey": self._settings.keyauth_seller_key,
-                    "type": "fetchalluservars",
-                }
-            )
+        url = f"{self._settings.keyauth_api_url}?" + urllib.parse.urlencode(
+            {
+                "sellerkey": self._settings.keyauth_seller_key,
+                "type": "fetchalluservars",
+            }
         )
         resp = await self._fetch_json(url)
 

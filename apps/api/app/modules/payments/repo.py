@@ -8,6 +8,7 @@ these transactions is ever held open across a call to an external provider.
 The UNIQUE constraint on verified_payments.reference_id is the arbiter. There is
 no "check, then insert": inserting is the check.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -42,9 +43,7 @@ async def exists(sm: SessionFactory, reference_id: str) -> bool:
     """True if the reference was ever used -- completed, pending or voided."""
     async with sm() as db:
         return (
-            await db.execute(
-                select(VerifiedPayment.id).where(VerifiedPayment.reference_id == reference_id).limit(1)
-            )
+            await db.execute(select(VerifiedPayment.id).where(VerifiedPayment.reference_id == reference_id).limit(1))
         ).first() is not None
 
 
@@ -112,17 +111,26 @@ async def record_unfulfilled(sm: SessionFactory, reference_id: str, amount: Deci
             update(VerifiedPayment)
             .where(VerifiedPayment.reference_id == reference_id)
             .values(
-                status=STATUS_COMPLETED, amount=amount, coin="GIFT",
-                network="REDEEM_UNFULFILLED", key="", verified_at=utcnow(),
+                status=STATUS_COMPLETED,
+                amount=amount,
+                coin="GIFT",
+                network="REDEEM_UNFULFILLED",
+                key="",
+                verified_at=utcnow(),
             )
         )
         if updated.rowcount == 0:
             try:
                 db.add(
                     VerifiedPayment(
-                        reference_id=reference_id, transaction_id=reference_id, amount=amount,
-                        coin="GIFT", network="REDEEM_UNFULFILLED", key="",
-                        status=STATUS_COMPLETED, source=SOURCE_AUTO,
+                        reference_id=reference_id,
+                        transaction_id=reference_id,
+                        amount=amount,
+                        coin="GIFT",
+                        network="REDEEM_UNFULFILLED",
+                        key="",
+                        status=STATUS_COMPLETED,
+                        source=SOURCE_AUTO,
                     )
                 )
                 await db.flush()

@@ -5,6 +5,7 @@ shared with the Discord bot, so the model matches their live shape and every
 change to them is additive (see alembic/versions/0001_*). The admin tables are
 new.
 """
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -27,9 +28,9 @@ from app.db.base import Base, BigIntPK, TZDateTime, new_id, utcnow
 
 # --- payments ---------------------------------------------------------------
 
-STATUS_PENDING = "pending"      # reference claimed, license not yet issued
+STATUS_PENDING = "pending"  # reference claimed, license not yet issued
 STATUS_COMPLETED = "completed"  # license issued / payment recorded
-STATUS_VOIDED = "voided"        # removed by an admin; the reference stays burned
+STATUS_VOIDED = "voided"  # removed by an admin; the reference stays burned
 
 SOURCE_AUTO = "auto"
 SOURCE_MANUAL = "manual"
@@ -47,9 +48,7 @@ class VerifiedPayment(Base):
     __tablename__ = "verified_payments"
     __table_args__ = (
         CheckConstraint("length(trim(reference_id)) > 0", name="reference_not_blank"),
-        CheckConstraint(
-            "status IN ('pending','completed','voided')", name="status_valid"
-        ),
+        CheckConstraint("status IN ('pending','completed','voided')", name="status_valid"),
         Index("ix_verified_payments_verified_at", "verified_at"),
     )
 
@@ -61,17 +60,11 @@ class VerifiedPayment(Base):
     coin: Mapped[str] = mapped_column(Text)
     network: Mapped[str | None] = mapped_column(Text, nullable=True)
     key: Mapped[str] = mapped_column(Text, default="", server_default="")
-    verified_at: Mapped[datetime] = mapped_column(
-        TZDateTime, default=utcnow, server_default=text("CURRENT_TIMESTAMP")
-    )
+    verified_at: Mapped[datetime] = mapped_column(TZDateTime, default=utcnow, server_default=text("CURRENT_TIMESTAMP"))
 
     # Added by 0001. Existing rows are 'completed' / 'auto'.
-    status: Mapped[str] = mapped_column(
-        String(16), default=STATUS_COMPLETED, server_default=STATUS_COMPLETED
-    )
-    source: Mapped[str] = mapped_column(
-        String(16), default=SOURCE_AUTO, server_default=SOURCE_AUTO
-    )
+    status: Mapped[str] = mapped_column(String(16), default=STATUS_COMPLETED, server_default=STATUS_COMPLETED)
+    source: Mapped[str] = mapped_column(String(16), default=SOURCE_AUTO, server_default=SOURCE_AUTO)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
     voided_at: Mapped[datetime | None] = mapped_column(TZDateTime, nullable=True)
@@ -85,9 +78,7 @@ class DiscordUser(Base):
     discord_id: Mapped[str] = mapped_column(Text, primary_key=True)
     paid: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     paid_at: Mapped[datetime | None] = mapped_column(TZDateTime, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(
-        TZDateTime, default=utcnow, server_default=text("CURRENT_TIMESTAMP")
-    )
+    created_at: Mapped[datetime] = mapped_column(TZDateTime, default=utcnow, server_default=text("CURRENT_TIMESTAMP"))
     username: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
@@ -106,9 +97,7 @@ class AdminUser(Base):
     created_at: Mapped[datetime] = mapped_column(TZDateTime, default=utcnow)
     last_login_at: Mapped[datetime | None] = mapped_column(TZDateTime, nullable=True)
 
-    sessions: Mapped[list["AdminSession"]] = relationship(
-        back_populates="user", cascade="all, delete-orphan"
-    )
+    sessions: Mapped[list["AdminSession"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 
 class AdminSession(Base):

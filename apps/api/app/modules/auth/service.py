@@ -5,6 +5,7 @@ database holds only its SHA-256 and a per-session CSRF token. That makes a
 session revocable server-side (logout, logout-everywhere, password change),
 which the old stateless signed token could not be.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -69,6 +70,9 @@ async def _check_throttle(db: AsyncSession, settings: Settings, ip: str, email: 
     for where, limit in (
         ((AuthAttempt.ip == ip, AuthAttempt.email == email), settings.login_max_failures_per_identity),
         ((AuthAttempt.ip == ip,), settings.login_max_failures_per_ip),
+        # Independent of the source address, so rotating IPs (or forging a
+        # header) cannot buy unlimited guesses against one account.
+        ((AuthAttempt.email == email,), settings.login_max_failures_per_email),
     ):
         row = (
             await db.execute(
@@ -87,12 +91,9 @@ async def _check_throttle(db: AsyncSession, settings: Settings, ip: str, email: 
 async def _record_attempt(db: AsyncSession, ip: str, email: str, ok: bool) -> None:
     db.add(AuthAttempt(ip=ip, email=email[:320], succeeded=ok))
     if ok:
-        # A good login forgives this identity's earlier typos.
-        await db.execute(
-            delete(AuthAttempt).where(
-                AuthAttempt.ip == ip, AuthAttempt.email == email, AuthAttempt.succeeded.is_(False)
-            )
-        )
+        # A good login proves the owner is here, so it forgives earlier failures
+        # against this account (typos, or someone else guessing).
+        await db.execute(delete(AuthAttempt).where(AuthAttempt.email == email, AuthAttempt.succeeded.is_(False)))
 
 
 # ---- login / sessions -----------------------------------------------------
@@ -206,9 +207,7 @@ async def revoke_session(db: AsyncSession, session_id: str, user_id: str) -> boo
 
 
 async def revoke_all(db: AsyncSession, user_id: str, *, except_id: str | None = None) -> int:
-    stmt = update(AdminSession).where(
-        AdminSession.user_id == user_id, AdminSession.revoked_at.is_(None)
-    )
+    stmt = update(AdminSession).where(AdminSession.user_id == user_id, AdminSession.revoked_at.is_(None))
     if except_id:
         stmt = stmt.where(AdminSession.id != except_id)
     return (await db.execute(stmt.values(revoked_at=utcnow()))).rowcount
@@ -249,8 +248,12 @@ async def change_password(
     # A password change ends every other login: that is the point of changing it.
     revoked = await revoke_all(db, user.id, except_id=keep_session_id)
     audit.record(
-        db, action="auth.password_changed", actor_id=user.id, actor_email=user.email,
-        after={"sessions_revoked": revoked}, ip=ip,
+        db,
+        action="auth.password_changed",
+        actor_id=user.id,
+        actor_email=user.email,
+        after={"sessions_revoked": revoked},
+        ip=ip,
     )
     await db.commit()
 

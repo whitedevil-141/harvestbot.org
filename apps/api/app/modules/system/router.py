@@ -4,6 +4,7 @@ Owned by neither product surface on purpose. A liveness probe describes the
 process, not a route group: mounting it under /api/website would imply the
 service is down whenever that group is, which is not what it measures.
 """
+
 from __future__ import annotations
 
 from fastapi import APIRouter

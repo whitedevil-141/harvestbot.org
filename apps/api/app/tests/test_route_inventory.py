@@ -11,6 +11,7 @@ that prefix is served here anymore. What remains is the payment gateway: its
 canonical /api/website surface, the legacy aliases four external callers still
 hardcode, and the shared process/admin routes.
 """
+
 from __future__ import annotations
 
 import pytest
@@ -132,11 +133,7 @@ def routes(app) -> set[tuple[str, str]]:
 def documented(app) -> set[tuple[str, str]]:
     """Only what appears in the OpenAPI spec — the supported surface."""
     spec = app.openapi()
-    return {
-        (method.upper(), path)
-        for path, operations in spec.get("paths", {}).items()
-        for method in operations
-    }
+    return {(method.upper(), path) for path, operations in spec.get("paths", {}).items() for method in operations}
 
 
 def test_the_flattener_works(app, routes):
@@ -162,11 +159,7 @@ def test_canonical_route_is_documented(documented, method, path):
 
 def test_legacy_routes_are_hidden(app):
     """Aliases must not appear in the spec, or /docs lists everything twice."""
-    in_schema = {
-        (method, path)
-        for method, path, shown in _all_routes(app)
-        if shown
-    }
+    in_schema = {(method, path) for method, path, shown in _all_routes(app) if shown}
     leaked = LEGACY_ROUTES & in_schema
     assert not leaked, f"legacy paths are still advertised: {sorted(leaked)}"
 
@@ -206,11 +199,7 @@ def test_every_legacy_route_has_a_canonical_twin():
     shape. Longest-prefix matching would silently pick the wrong one.
     """
     for method, path in sorted(LEGACY_ROUTES):
-        twins = {
-            mount.new + path.removeprefix(mount.legacy)
-            for mount in ALL_MOUNTS
-            if path.startswith(mount.legacy)
-        }
+        twins = {mount.new + path.removeprefix(mount.legacy) for mount in ALL_MOUNTS if path.startswith(mount.legacy)}
         found = twins & {p for m, p in NEW_ROUTES if m == method}
         assert found, f"{method} {path} maps to none of {sorted(twins)}"
 

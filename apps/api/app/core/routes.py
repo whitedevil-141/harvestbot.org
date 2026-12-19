@@ -14,6 +14,7 @@ configured outside this repo and fail silently if a path disappears --
 A redirect was rejected as the alternative: a 308 changes the status code that
 uptime monitors and the site's JS already assert on.
 """
+
 from __future__ import annotations
 
 from typing import NamedTuple

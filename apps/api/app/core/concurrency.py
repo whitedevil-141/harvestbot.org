@@ -1,4 +1,5 @@
 """Offloading blocking work off the event loop."""
+
 from __future__ import annotations
 
 import asyncio
@@ -20,9 +21,7 @@ def configure_executor(max_workers: int = DEFAULT_MAX_WORKERS) -> ThreadPoolExec
     """Install a shared executor. Called once from the lifespan."""
     global _executor
     if _executor is None:
-        _executor = ThreadPoolExecutor(
-            max_workers=max_workers, thread_name_prefix="blocking"
-        )
+        _executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="blocking")
         asyncio.get_running_loop().set_default_executor(_executor)
     return _executor
 

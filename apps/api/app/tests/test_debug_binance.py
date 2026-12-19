@@ -5,6 +5,7 @@ request to Binance leave this machine and come back. It is only worth having if
 it still answers when the answer is "no", which is the whole subject of these
 tests.
 """
+
 from __future__ import annotations
 
 import httpx
@@ -51,6 +52,7 @@ def test_a_geo_block_is_visible_rather_than_swallowed(admin_client, monkeypatch)
     is what distinguishes it — an operator reading only `reachable` would
     conclude the host is fine.
     """
+
     async def fake_get(self, url, *args, **kwargs):
         return httpx.Response(451, text="<html>Restricted location</html>")
 
@@ -65,6 +67,7 @@ def test_a_geo_block_is_visible_rather_than_swallowed(admin_client, monkeypatch)
 
 def test_a_large_error_page_is_truncated(admin_client, monkeypatch):
     """Edge blocks answer with a full HTML page; the probe must not echo it."""
+
     async def fake_get(self, url, *args, **kwargs):
         return httpx.Response(403, text="x" * 10_000)
 
@@ -83,6 +86,7 @@ def test_a_large_error_page_is_truncated(admin_client, monkeypatch):
 )
 def test_the_transport_failure_mode_is_named(admin_client, monkeypatch, exc, name):
     """The class name is the diagnosis, so it has to survive into the body."""
+
     async def fake_get(self, url, *args, **kwargs):
         raise exc
 
@@ -103,6 +107,7 @@ def test_the_probe_needs_no_credentials(admin_client, monkeypatch):
     the signed client would fail here for the wrong reason and mislead exactly
     when it is being trusted.
     """
+
     async def fake_get(self, url, *args, **kwargs):
         assert "signature" not in str(url)
         assert "X-MBX-APIKEY" not in kwargs.get("headers", {}) or {}

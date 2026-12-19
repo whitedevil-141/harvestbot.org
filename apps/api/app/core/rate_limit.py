@@ -13,6 +13,7 @@ legacy alias for every router. One row per logical route expands to both.
 State is per-process, so limits are per-worker and reset on restart. This is
 one of several reasons the app runs with a single worker.
 """
+
 from __future__ import annotations
 
 import threading
@@ -95,12 +96,40 @@ def build_route_limits(settings: Settings) -> dict[tuple[str, str], tuple[str, i
     s = settings
     rows = (
         (M_SITE, "POST", "/payments/verify", "verify_payment", s.verify_rl_max_requests, s.verify_rl_window_seconds),
-        (M_SITE, "POST", "/payments/USDTtoLTC", "convert_usdt_ltc", s.convert_rl_max_requests, s.convert_rl_window_seconds),
+        (
+            M_SITE,
+            "POST",
+            "/payments/USDTtoLTC",
+            "convert_usdt_ltc",
+            s.convert_rl_max_requests,
+            s.convert_rl_window_seconds,
+        ),
         (M_SITE, "GET", "/stats", "stats", s.stats_rl_max_requests, s.stats_rl_window_seconds),
         (M_SITE, "GET", "/vars/resources", "vars_resources", s.vars_rl_max_requests, s.vars_rl_window_seconds),
-        (M_GATEWAY, "GET", "/auth/discord/login", "discord_login", s.discord_login_rl_max_requests, s.discord_login_rl_window_seconds),
-        (M_GATEWAY, "GET", "/auth/discord/callback", "discord_callback", s.discord_callback_rl_max_requests, s.discord_callback_rl_window_seconds),
-        (M_GATEWAY, "POST", "/payment/webhook", "payment_webhook", s.webhook_rl_max_requests, s.webhook_rl_window_seconds),
+        (
+            M_GATEWAY,
+            "GET",
+            "/auth/discord/login",
+            "discord_login",
+            s.discord_login_rl_max_requests,
+            s.discord_login_rl_window_seconds,
+        ),
+        (
+            M_GATEWAY,
+            "GET",
+            "/auth/discord/callback",
+            "discord_callback",
+            s.discord_callback_rl_max_requests,
+            s.discord_callback_rl_window_seconds,
+        ),
+        (
+            M_GATEWAY,
+            "POST",
+            "/payment/webhook",
+            "payment_webhook",
+            s.webhook_rl_max_requests,
+            s.webhook_rl_window_seconds,
+        ),
         (M_SYSTEM, "GET", "/health", "health", s.health_rl_max_requests, s.health_rl_window_seconds),
     )
 
@@ -110,7 +139,9 @@ def build_route_limits(settings: Settings) -> dict[tuple[str, str], tuple[str, i
         for path in mount.paths(suffix)
     }
     limits[("POST", ADMIN + "/auth/login")] = (
-        "admin_login", s.admin_login_rl_max_requests, s.admin_login_rl_window_seconds,
+        "admin_login",
+        s.admin_login_rl_max_requests,
+        s.admin_login_rl_window_seconds,
     )
     # In no group and not aliased.
     limits[("GET", "/")] = ("root", s.root_rl_max_requests, s.root_rl_window_seconds)

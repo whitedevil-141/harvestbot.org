@@ -4,6 +4,7 @@ Both endpoints share the same cache-serving policy: serve fresh, serve stale
 while refreshing in the background, and fail only once the data is older than
 the stale ceiling.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -45,9 +46,7 @@ async def _serve_cache(cache: KeyAuthStatsCache, response: Response) -> dict:
 
     snapshot = cache.value
     response.headers["X-Cache"] = "HIT" if fresh else "STALE"
-    response.headers["X-Cache-Age"] = str(
-        int(time.time() - snapshot.get("fetched_at_unix", 0))
-    )
+    response.headers["X-Cache-Age"] = str(int(time.time() - snapshot.get("fetched_at_unix", 0)))
     if cache.last_error:
         response.headers["X-Cache-Last-Error"] = cache.last_error[:200]
 

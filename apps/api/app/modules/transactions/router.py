@@ -1,4 +1,5 @@
 """Admin transaction endpoints, mounted at /api/admin."""
+
 from __future__ import annotations
 
 from datetime import date
@@ -40,8 +41,15 @@ def _filter(
     date_to: date | None = None,
 ) -> service.TxFilter:
     return service.TxFilter(
-        q=q, status=status_, coin=coin, network=network, source=source,
-        min_amount=min_amount, max_amount=max_amount, date_from=date_from, date_to=date_to,
+        q=q,
+        status=status_,
+        coin=coin,
+        network=network,
+        source=source,
+        min_amount=min_amount,
+        max_amount=max_amount,
+        date_from=date_from,
+        date_to=date_to,
     )
 
 
@@ -65,7 +73,9 @@ async def list_transactions(
     )
     return TransactionPage(
         items=[service.to_out(r) for r in rows],
-        total=total, page=page, page_size=page_size,
+        total=total,
+        page=page,
+        page_size=page_size,
         summary=TransactionSummary(count=rev_count, revenue=float(revenue)),
     )
 
@@ -116,9 +126,14 @@ async def add_manual_transaction(
     if notifier is not None:
         try:
             await notifier.key_delivered(
-                key=row.key or "[Manual Entry]", amount=int(row.amount), plan_days=0,
-                coin=row.coin, network=row.network or "", transaction_id=row.reference_id,
-                source="Manual Admin Entry", message="Transaction manually added by admin",
+                key=row.key or "[Manual Entry]",
+                amount=int(row.amount),
+                plan_days=0,
+                coin=row.coin,
+                network=row.network or "",
+                transaction_id=row.reference_id,
+                source="Manual Admin Entry",
+                message="Transaction manually added by admin",
             )
         except Exception:  # noqa: BLE001
             log.exception("manual transaction notification failed")

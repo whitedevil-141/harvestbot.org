@@ -12,6 +12,7 @@ single point of failure.
 The database is a throwaway SQLite file per test, so tests exercise the real
 SQL (unique constraints, transactions) rather than a hand-written fake.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -25,12 +26,23 @@ import pytest
 # accepts either, so blanking only one form would leave the other live.
 _CREDENTIAL_VARS = (
     "DATABASE_URL",
-    "BINANCE_API_KEY", "BINANCE_API_SECRET", "API_KEY", "API_SECRET",
-    "KEYAUTH_API_URL", "KEYAUTH_SELLER_KEY", "API_URL", "SELLER_KEY",
+    "BINANCE_API_KEY",
+    "BINANCE_API_SECRET",
+    "API_KEY",
+    "API_SECRET",
+    "KEYAUTH_API_URL",
+    "KEYAUTH_SELLER_KEY",
+    "API_URL",
+    "SELLER_KEY",
     "CMC_API_KEY",
-    "PAYMENT_APP_SECRET", "APP_SECRET",
-    "DISCORD_WEBHOOK_URL", "DISCORD_BOT_TOKEN", "DISCORD_CLIENT_SECRET",
-    "EMAIL_USER", "EMAIL_PASS", "IMAP_SERVER",
+    "PAYMENT_APP_SECRET",
+    "APP_SECRET",
+    "DISCORD_WEBHOOK_URL",
+    "DISCORD_BOT_TOKEN",
+    "DISCORD_CLIENT_SECRET",
+    "EMAIL_USER",
+    "EMAIL_PASS",
+    "IMAP_SERVER",
 )
 
 ADMIN_EMAIL = "admin@example.com"
@@ -60,6 +72,7 @@ def _block_network(monkeypatch: pytest.MonkeyPatch) -> None:
     itself an httpx.Client, so patching send would break every test. Only the
     transports that open real sockets are replaced; ASGITransport is untouched.
     """
+
     def blocked(self, request, *args, **kwargs):
         raise RuntimeError(
             f"network access attempted in tests: {request.method} {request.url}. "

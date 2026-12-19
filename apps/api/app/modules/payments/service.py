@@ -18,6 +18,7 @@ deliberate and load-bearing:
 * The payment is finalised before the delivery notification is sent — a failed
   webhook must not lose a license that was already issued.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -37,9 +38,7 @@ from app.modules.payments.schemas import MAX_GIFT_CARDS
 log = get_logger(__name__)
 
 
-def normalize_optional_token(
-    value: str | None, *, field_name: str, max_len: int
-) -> str | None:
+def normalize_optional_token(value: str | None, *, field_name: str, max_len: int) -> str | None:
     if value is None:
         return None
     v = value.strip()
@@ -139,9 +138,7 @@ async def verify_payment_and_generate_key(
         raise HTTPException(400, "Duplicate gift card code")
     redeem_code = gift_codes[0] if gift_codes else None
     coin = normalize_optional_token(coin, field_name="coin", max_len=10)
-    existing_username = normalize_optional_token(
-        existing_username, field_name="existing_username", max_len=128
-    )
+    existing_username = normalize_optional_token(existing_username, field_name="existing_username", max_len=128)
     coin = coin.upper() if coin else None
 
     # Validate the username before touching the payment, so a wrong one never
@@ -158,11 +155,7 @@ async def verify_payment_and_generate_key(
             raise HTTPException(502, f"License provider error: {str(e)}")
 
         if verify_result.get("success") is not True:
-            detail = (
-                verify_result.get("message")
-                or verify_result.get("msg")
-                or "User not found on KeyAuth server"
-            )
+            detail = verify_result.get("message") or verify_result.get("msg") or "User not found on KeyAuth server"
             raise HTTPException(404, f"Username verification failed: {detail}")
 
     amount = 0
@@ -234,9 +227,12 @@ async def verify_payment_and_generate_key(
         reference_id = matched_tx
 
     network = (
-        "BINANCE_PAY" if order_id
-        else "REDEEM" if gift_codes
-        else "KEYAUTH_EXTEND" if existing_username
+        "BINANCE_PAY"
+        if order_id
+        else "REDEEM"
+        if gift_codes
+        else "KEYAUTH_EXTEND"
+        if existing_username
         else ("LTC" if coin == "LTC" else "TRX")
     )
 
@@ -262,14 +258,19 @@ async def verify_payment_and_generate_key(
                 repo.Claim(
                     reference_id=code,
                     amount=Decimal(amount) if index == 0 else Decimal(0),
-                    coin=asset, network=network, transaction_id=code,
+                    coin=asset,
+                    network=network,
+                    transaction_id=code,
                 )
                 for index, code in enumerate(gift_codes)
             ]
         else:
             claims = [
                 repo.Claim(
-                    reference_id=reference_id, amount=Decimal(amount), coin=asset, network=network,
+                    reference_id=reference_id,
+                    amount=Decimal(amount),
+                    coin=asset,
+                    network=network,
                     order_id=order_id if is_order_ref else None,
                     transaction_id=None if is_order_ref else matched_tx,
                 )
@@ -284,9 +285,7 @@ async def verify_payment_and_generate_key(
 
         if existing_username:
             try:
-                extend_result = await run_blocking(
-                    keyauth.extend_user, existing_username, plan_days
-                )
+                extend_result = await run_blocking(keyauth.extend_user, existing_username, plan_days)
             except Exception as e:  # noqa: BLE001
                 log.exception("keyauth extend failed")
                 raise HTTPException(502, f"License provider error: {str(e)}")
@@ -344,11 +343,7 @@ async def verify_payment_and_generate_key(
         )
 
     transaction_id_out = None if is_order_ref else matched_tx
-    source = (
-        "Binance Pay" if order_id
-        else "Redeem Code" if gift_codes
-        else f"{coin or asset or 'USDT'} Deposit"
-    )
+    source = "Binance Pay" if order_id else "Redeem Code" if gift_codes else f"{coin or asset or 'USDT'} Deposit"
 
     try:
         await payments.notifier.key_delivered(

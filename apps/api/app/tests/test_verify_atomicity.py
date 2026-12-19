@@ -6,6 +6,7 @@ claimed (committed `pending`) before the license is issued, and the unique
 constraint arbitrates. These tests drive the service function directly so they
 can race it.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -119,9 +120,7 @@ async def test_a_timeout_leaves_the_claim_pending_rather_than_releasing_it(svc, 
     p = svc(binance=FakeBinance(amount=Decimal("6")), keyauth=SlowKeyAuth(delay=0.6))
 
     with pytest.raises(asyncio.TimeoutError):
-        await asyncio.wait_for(
-            verify_payment_and_generate_key(p, tx_id="tx-slow", coin="USDT"), timeout=0.2
-        )
+        await asyncio.wait_for(verify_payment_and_generate_key(p, tx_id="tx-slow", coin="USDT"), timeout=0.2)
 
     assert _rows(db_path) == [("tx-slow", "pending", "")]
     # ... and a replay is refused while it is pending.

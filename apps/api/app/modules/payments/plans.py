@@ -4,6 +4,7 @@ Two price lists exist side by side: the regular prices and the promo prices.
 `PRICING_MODE` (promo | regular | both) decides which are currently accepted.
 No amount appears in both lists, so "both" is a plain union.
 """
+
 from __future__ import annotations
 
 from decimal import Decimal

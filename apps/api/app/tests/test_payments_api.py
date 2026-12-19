@@ -6,6 +6,7 @@ configured through the environment: these tests must never depend on whether the
 machine running them happens to hold live credentials. The database is real, so
 the single-use guarantee under test is the actual unique constraint.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -47,9 +48,7 @@ class Rows:
 
 
 class FakeBinance:
-    def __init__(
-        self, amount=Decimal("0"), matched_tx=None, price=Decimal("100"), raises=None, amounts=None
-    ):
+    def __init__(self, amount=Decimal("0"), matched_tx=None, price=Decimal("100"), raises=None, amounts=None):
         self.amounts = amounts or {}
         self.redeemed: list[str] = []
         self._amount = amount
@@ -175,17 +174,15 @@ class TestVerify:
         "mode,amount,status,days",
         [
             ("promo", 6, 200, 30),
-            ("promo", 8, 400, None),      # regular price, promo only
+            ("promo", 8, 400, None),  # regular price, promo only
             ("regular", 8, 200, 30),
-            ("regular", 6, 400, None),    # promo price, regular only
+            ("regular", 6, 400, None),  # promo price, regular only
             ("both", 6, 200, 30),
             ("both", 8, 200, 30),
-            ("both", 7, 400, None),       # not a price in either list
+            ("both", 7, 400, None),  # not a price in either list
         ],
     )
-    def test_pricing_mode_decides_which_prices_are_accepted(
-        self, make_client, monkeypatch, mode, amount, status, days
-    ):
+    def test_pricing_mode_decides_which_prices_are_accepted(self, make_client, monkeypatch, mode, amount, status, days):
         from app.core.config import get_settings
 
         monkeypatch.setenv("PRICING_MODE", mode)
@@ -282,8 +279,8 @@ class TestVerify:
     @pytest.mark.parametrize(
         "payload",
         [
-            {},                                        # no method
-            {"order_id": "o1", "redeem_code": "r1"},   # two methods
+            {},  # no method
+            {"order_id": "o1", "redeem_code": "r1"},  # two methods
             {"tx_id": "t1", "order_id": "o1"},
         ],
     )
@@ -293,9 +290,7 @@ class TestVerify:
         assert r.status_code == 422
 
     def test_provider_error_is_not_leaked_to_the_caller(self, make_client):
-        payments = FakePayments(
-            binance=FakeBinance(raises=PaymentVerificationError("secret internal detail", 400))
-        )
+        payments = FakePayments(binance=FakeBinance(raises=PaymentVerificationError("secret internal detail", 400)))
         with make_client(payments) as client:
             r = client.post("/api/website/payments/verify", json={"redeem_code": "code-1234"})
         assert r.status_code == 400
@@ -338,9 +333,7 @@ class TestMultiGiftCard:
         assert len(notifier.sent) == 1
 
     def test_three_cards_are_summed(self, make_client):
-        binance = FakeBinance(
-            amounts={"a": Decimal("10"), "b": Decimal("10"), "c": Decimal("5")}
-        )
+        binance = FakeBinance(amounts={"a": Decimal("10"), "b": Decimal("10"), "c": Decimal("5")})
         with make_client(FakePayments(binance=binance)) as client:
             r = client.post(self.URL, json={"redeem_codes": ["a", "b", "c"]})
         assert r.status_code == 200
@@ -397,9 +390,7 @@ class TestMultiGiftCard:
 
     def test_second_card_failing_records_the_first(self, make_client):
         notifier = FakeNotifier()
-        binance = FakeBinance(
-            amounts={"a": Decimal("10"), "b": PaymentVerificationError("bad code", 400)}
-        )
+        binance = FakeBinance(amounts={"a": Decimal("10"), "b": PaymentVerificationError("bad code", 400)})
         payments = FakePayments(binance=binance, notifier=notifier)
         with make_client(payments) as client:
             r = client.post(self.URL, json={"redeem_codes": ["a", "b"]})

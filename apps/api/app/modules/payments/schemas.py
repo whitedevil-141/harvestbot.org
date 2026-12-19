@@ -4,6 +4,7 @@ Field aliases are preserved exactly as the gateway shipped them — live callers
 send camelCase, snake_case and SCREAMING_CASE variants interchangeably, so
 narrowing these would break clients silently.
 """
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -36,31 +37,21 @@ MAX_GIFT_CARDS = 3
 
 
 class VerifyPaymentIn(BaseModel):
-    order_id: str | None = Field(
-        default=None, validation_alias=AliasChoices("order_id", "orderId")
-    )
-    tx_id: str | None = Field(
-        default=None, validation_alias=AliasChoices("tx_id", "txId", "TX_ID")
-    )
+    order_id: str | None = Field(default=None, validation_alias=AliasChoices("order_id", "orderId"))
+    tx_id: str | None = Field(default=None, validation_alias=AliasChoices("tx_id", "txId", "TX_ID"))
     redeem_code: str | None = Field(
         default=None,
-        validation_alias=AliasChoices(
-            "redeem_code", "redeemCode", "gift_code", "giftCode"
-        ),
+        validation_alias=AliasChoices("redeem_code", "redeemCode", "gift_code", "giftCode"),
     )
     redeem_codes: list[str] | None = Field(
         default=None,
         validation_alias=AliasChoices("redeem_codes", "redeemCodes", "gift_codes", "giftCodes"),
         description=f"Up to {MAX_GIFT_CARDS} gift card codes whose values are summed.",
     )
-    coin: str | None = Field(
-        default=None, validation_alias=AliasChoices("coin", "Coin")
-    )
+    coin: str | None = Field(default=None, validation_alias=AliasChoices("coin", "Coin"))
     existing_username: str | None = Field(
         default=None,
-        validation_alias=AliasChoices(
-            "existing_username", "existingUsername", "ExistingUsername"
-        ),
+        validation_alias=AliasChoices("existing_username", "existingUsername", "ExistingUsername"),
     )
 
     @model_validator(mode="after")
@@ -107,9 +98,7 @@ class AddManualTransactionIn(BaseModel):
     transaction_id: str = Field(..., min_length=1, description="Unique transaction ID")
     amount: float = Field(..., gt=0, description="Amount in USD")
     coin: str = Field(default="USDT", description="Cryptocurrency (USDT only)")
-    network: str = Field(
-        ..., min_length=1, description="Blockchain network (e.g., Ethereum, Polygon)"
-    )
+    network: str = Field(..., min_length=1, description="Blockchain network (e.g., Ethereum, Polygon)")
     key: str | None = Field(default=None, description="License key (optional)")
 
     @model_validator(mode="after")

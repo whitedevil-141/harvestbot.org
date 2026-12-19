@@ -1,4 +1,5 @@
 """Payment endpoints: /api/website/payments/*"""
+
 from __future__ import annotations
 
 import asyncio
@@ -83,7 +84,9 @@ async def verify_payment_endpoint(
     except GiftCardShortfallError as e:
         # The buyer's own money was taken, so tell them how much and what to
         # do. Nothing here reveals anything about other people's references.
-        log.error("gift cards redeemed without fulfilment", extra={"extra": {**context, "redeemed": str(e.redeemed_total)}})
+        log.error(
+            "gift cards redeemed without fulfilment", extra={"extra": {**context, "redeemed": str(e.redeemed_total)}}
+        )
         raise HTTPException(
             400,
             f"Your gift cards (worth {e.redeemed_total} USDT) were redeemed but your access "

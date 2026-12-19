@@ -1,4 +1,5 @@
 """Audit log endpoint, mounted at /api/admin."""
+
 from __future__ import annotations
 
 from datetime import datetime
@@ -44,10 +45,16 @@ async def audit_log(
     db: AsyncSession = Depends(get_session),
 ) -> AuditPage:
     rows, total = await service.list_entries(
-        db, page=page, page_size=page_size, action=action,
-        entity_type=entity_type, entity_id=entity_id,
+        db,
+        page=page,
+        page_size=page_size,
+        action=action,
+        entity_type=entity_type,
+        entity_id=entity_id,
     )
     return AuditPage(
         items=[AuditEntryOut.model_validate(r, from_attributes=True) for r in rows],
-        total=total, page=page, page_size=page_size,
+        total=total,
+        page=page,
+        page_size=page_size,
     )

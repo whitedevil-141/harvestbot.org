@@ -1,4 +1,5 @@
 """Transaction management: list/filter, manual add, remove (void), export, audit."""
+
 from __future__ import annotations
 
 import csv
@@ -11,8 +12,18 @@ from app.tests.conftest import sql
 BASE = "/api/admin/transactions"
 
 
-def _insert(db_path, ref, *, amount=6, coin="USDT", network="TRX", key="K", status="completed",
-            at="2026-12-10 10:00:00", source="auto"):
+def _insert(
+    db_path,
+    ref,
+    *,
+    amount=6,
+    coin="USDT",
+    network="TRX",
+    key="K",
+    status="completed",
+    at="2026-12-10 10:00:00",
+    source="auto",
+):
     sql(
         db_path,
         "INSERT INTO verified_payments (reference_id, transaction_id, amount, coin, network, key, status, source, verified_at)"
@@ -48,7 +59,9 @@ class TestList:
     def test_status_filter(self, seeded):
         assert [i["reference_id"] for i in seeded.get(BASE, params={"status": "voided"}).json()["items"]] == ["tx-gone"]
         assert seeded.get(BASE, params={"status": "all"}).json()["total"] == 5
-        assert [i["reference_id"] for i in seeded.get(BASE, params={"status": "pending"}).json()["items"]] == ["tx-pend"]
+        assert [i["reference_id"] for i in seeded.get(BASE, params={"status": "pending"}).json()["items"]] == [
+            "tx-pend"
+        ]
 
     def test_search_matches_reference_and_license_key(self, seeded):
         assert [i["reference_id"] for i in seeded.get(BASE, params={"q": "month-key"}).json()["items"]] == ["tx-b"]
@@ -88,7 +101,14 @@ class TestList:
 
 
 class TestManualAdd:
-    BODY = {"reference_id": "manual-1", "amount": "8", "coin": "usdt", "network": "TRX", "key": "LIC-1", "note": "paid on discord"}
+    BODY = {
+        "reference_id": "manual-1",
+        "amount": "8",
+        "coin": "usdt",
+        "network": "TRX",
+        "key": "LIC-1",
+        "note": "paid on discord",
+    }
 
     def test_adds_a_manual_transaction(self, admin_client, db_path):
         r = admin_client.post(BASE, json=self.BODY)
@@ -110,9 +130,16 @@ class TestManualAdd:
         r = admin_client.post(BASE, json=self.BODY)
         assert r.status_code == 409 and "removed" in r.json()["detail"]
 
-    @pytest.mark.parametrize("patch", [
-        {"amount": "0"}, {"amount": "-5"}, {"coin": "DOGE"}, {"reference_id": "   "}, {"network": ""},
-    ])
+    @pytest.mark.parametrize(
+        "patch",
+        [
+            {"amount": "0"},
+            {"amount": "-5"},
+            {"coin": "DOGE"},
+            {"reference_id": "   "},
+            {"network": ""},
+        ],
+    )
     def test_validation(self, admin_client, patch):
         assert admin_client.post(BASE, json={**self.BODY, **patch}).status_code == 422
 
@@ -204,7 +231,7 @@ class TestExport:
         assert r.headers["x-row-count"] == "3"
 
     def test_neutralises_spreadsheet_formulas(self, seeded, db_path):
-        _insert(db_path, "=HYPERLINK(\"http://evil\")", key="+cmd|' /C calc'!A0")
+        _insert(db_path, '=HYPERLINK("http://evil")', key="+cmd|' /C calc'!A0")
         text = seeded.get(f"{BASE}/export.csv").text
         rows = list(csv.DictReader(io.StringIO(text)))
         evil = next(r for r in rows if "HYPERLINK" in r["reference_id"])
@@ -217,15 +244,18 @@ class TestExport:
 
 
 class TestAccess:
-    @pytest.mark.parametrize("method,path,body", [
-        ("get", BASE, None),
-        ("get", f"{BASE}/1", None),
-        ("get", f"{BASE}/export.csv", None),
-        ("post", BASE, {"reference_id": "x", "amount": "1", "network": "TRX"}),
-        ("post", f"{BASE}/1/void", {"reason": "nope nope"}),
-        ("get", "/api/admin/overview", None),
-        ("get", "/api/admin/audit", None),
-    ])
+    @pytest.mark.parametrize(
+        "method,path,body",
+        [
+            ("get", BASE, None),
+            ("get", f"{BASE}/1", None),
+            ("get", f"{BASE}/export.csv", None),
+            ("post", BASE, {"reference_id": "x", "amount": "1", "network": "TRX"}),
+            ("post", f"{BASE}/1/void", {"reason": "nope nope"}),
+            ("get", "/api/admin/overview", None),
+            ("get", "/api/admin/audit", None),
+        ],
+    )
     def test_everything_needs_a_session(self, client, method, path, body):
         r = getattr(client, method)(path, json=body) if body else getattr(client, method)(path)
         assert r.status_code == 401
@@ -256,8 +286,10 @@ class TestOverview:
         assert life["totals"]["revenue"] == 1 + 6 + 25 + 6 + 25
 
     def test_each_period_returns_a_filled_series(self, seeded):
-        sizes = {p: len(seeded.get("/api/admin/overview", params={"period": p}).json()["series"])
-                 for p in ("week", "1m", "1yr")}
+        sizes = {
+            p: len(seeded.get("/api/admin/overview", params={"period": p}).json()["series"])
+            for p in ("week", "1m", "1yr")
+        }
         assert sizes == {"week": 7, "1m": 30, "1yr": 12}
 
     def test_empty_database(self, admin_client):

@@ -5,6 +5,7 @@ because the row's unique `reference_id` is what stops the same Binance deposit
 or gift card from being redeemed for a second license; deleting the row would
 silently re-open that door.
 """
+
 from __future__ import annotations
 
 import csv
@@ -83,14 +84,21 @@ def _where(f: TxFilter) -> list:
         clauses.append(VerifiedPayment.status == f.status)
     if f.q and f.q.strip():
         pattern = f"%{_like_escape(f.q.strip())}%"
-        clauses.append(or_(*(
-            col.ilike(pattern, escape="\\")
-            for col in (
-                VerifiedPayment.reference_id, VerifiedPayment.transaction_id,
-                VerifiedPayment.order_id, VerifiedPayment.key,
-                VerifiedPayment.note, VerifiedPayment.network,
+        clauses.append(
+            or_(
+                *(
+                    col.ilike(pattern, escape="\\")
+                    for col in (
+                        VerifiedPayment.reference_id,
+                        VerifiedPayment.transaction_id,
+                        VerifiedPayment.order_id,
+                        VerifiedPayment.key,
+                        VerifiedPayment.note,
+                        VerifiedPayment.network,
+                    )
+                )
             )
-        )))
+        )
     if f.coin:
         clauses.append(VerifiedPayment.coin == f.coin.upper())
     if f.network:
@@ -145,22 +153,27 @@ async def list_transactions(
     # Revenue only ever counts completed payments, whatever the status filter.
     rev_count, revenue = (
         await db.execute(
-            select(func.count(), func.coalesce(func.sum(VerifiedPayment.amount), 0))
-            .where(*_where_without_status(f), VerifiedPayment.status == STATUS_COMPLETED)
+            select(func.count(), func.coalesce(func.sum(VerifiedPayment.amount), 0)).where(
+                *_where_without_status(f), VerifiedPayment.status == STATUS_COMPLETED
+            )
         )
     ).one()
 
     col = SORTABLE.get(sort, VerifiedPayment.verified_at)
     order = col.asc() if direction == "asc" else col.desc()
     rows = (
-        await db.execute(
-            select(VerifiedPayment)
-            .where(*where)
-            .order_by(order, VerifiedPayment.id.desc())
-            .offset((page - 1) * page_size)
-            .limit(page_size)
+        (
+            await db.execute(
+                select(VerifiedPayment)
+                .where(*where)
+                .order_by(order, VerifiedPayment.id.desc())
+                .offset((page - 1) * page_size)
+                .limit(page_size)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return list(rows), total, rev_count, Decimal(revenue)
 
 
@@ -204,8 +217,15 @@ async def add_manual(db: AsyncSession, ctx: AdminContext, body: ManualTransactio
         ) from None
 
     audit.record(
-        db, action="transaction.manual_add", actor_id=ctx.user.id, actor_email=ctx.user.email,
-        entity_type="transaction", entity_id=row.id, after=_snapshot(row), reason=body.note, ip=ctx.ip,
+        db,
+        action="transaction.manual_add",
+        actor_id=ctx.user.id,
+        actor_email=ctx.user.email,
+        entity_type="transaction",
+        entity_id=row.id,
+        after=_snapshot(row),
+        reason=body.note,
+        ip=ctx.ip,
     )
     await db.commit()
     return row
@@ -221,9 +241,16 @@ async def void(db: AsyncSession, ctx: AdminContext, tx_id: int, reason: str) -> 
     row.voided_by = ctx.user.id
     row.void_reason = reason
     audit.record(
-        db, action="transaction.void", actor_id=ctx.user.id, actor_email=ctx.user.email,
-        entity_type="transaction", entity_id=row.id, before=before, after=_snapshot(row),
-        reason=reason, ip=ctx.ip,
+        db,
+        action="transaction.void",
+        actor_id=ctx.user.id,
+        actor_email=ctx.user.email,
+        entity_type="transaction",
+        entity_id=row.id,
+        before=before,
+        after=_snapshot(row),
+        reason=reason,
+        ip=ctx.ip,
     )
     await db.commit()
     return row
@@ -239,9 +266,16 @@ async def restore(db: AsyncSession, ctx: AdminContext, tx_id: int, reason: str) 
     row.voided_by = None
     row.void_reason = None
     audit.record(
-        db, action="transaction.restore", actor_id=ctx.user.id, actor_email=ctx.user.email,
-        entity_type="transaction", entity_id=row.id, before=before, after=_snapshot(row),
-        reason=reason, ip=ctx.ip,
+        db,
+        action="transaction.restore",
+        actor_id=ctx.user.id,
+        actor_email=ctx.user.email,
+        entity_type="transaction",
+        entity_id=row.id,
+        before=before,
+        after=_snapshot(row),
+        reason=reason,
+        ip=ctx.ip,
     )
     await db.commit()
     return row
@@ -249,8 +283,21 @@ async def restore(db: AsyncSession, ctx: AdminContext, tx_id: int, reason: str) 
 
 # ---- export ---------------------------------------------------------------
 _CSV_COLUMNS = (
-    "id", "reference_id", "transaction_id", "order_id", "amount", "coin", "network", "plan",
-    "status", "source", "verified_at", "key", "note", "voided_at", "void_reason",
+    "id",
+    "reference_id",
+    "transaction_id",
+    "order_id",
+    "amount",
+    "coin",
+    "network",
+    "plan",
+    "status",
+    "source",
+    "verified_at",
+    "key",
+    "note",
+    "voided_at",
+    "void_reason",
 )
 
 
@@ -262,9 +309,7 @@ def _csv_safe(value: object) -> object:
 
 
 async def export_csv(db: AsyncSession, ctx: AdminContext, f: TxFilter, *, sort: str, direction: str) -> tuple[str, int]:
-    rows, total, _, _ = await list_transactions(
-        db, f, page=1, page_size=EXPORT_LIMIT, sort=sort, direction=direction
-    )
+    rows, total, _, _ = await list_transactions(db, f, page=1, page_size=EXPORT_LIMIT, sort=sort, direction=direction)
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(_CSV_COLUMNS)
@@ -272,8 +317,12 @@ async def export_csv(db: AsyncSession, ctx: AdminContext, f: TxFilter, *, sort: 
         out = to_out(row).model_dump(mode="json")
         writer.writerow([_csv_safe(out.get(col, "")) for col in _CSV_COLUMNS])
     audit.record(
-        db, action="transactions.export", actor_id=ctx.user.id, actor_email=ctx.user.email,
-        after={"rows": len(rows), "filter": f.as_dict(), "truncated": total > len(rows)}, ip=ctx.ip,
+        db,
+        action="transactions.export",
+        actor_id=ctx.user.id,
+        actor_email=ctx.user.email,
+        after={"rows": len(rows), "filter": f.as_dict(), "truncated": total > len(rows)},
+        ip=ctx.ip,
     )
     await db.commit()
     return buf.getvalue(), len(rows)
@@ -300,13 +349,17 @@ async def overview(db: AsyncSession, period: str) -> OverviewOut:
     rows = (
         await db.execute(
             select(
-                VerifiedPayment.verified_at, VerifiedPayment.amount,
-                VerifiedPayment.coin, VerifiedPayment.network,
+                VerifiedPayment.verified_at,
+                VerifiedPayment.amount,
+                VerifiedPayment.coin,
+                VerifiedPayment.network,
             ).where(VerifiedPayment.status == STATUS_COMPLETED)
         )
     ).all()
 
-    paid = [(aware(r.verified_at), Decimal(r.amount), r.coin, r.network or "—") for r in rows if r.amount and r.amount > 0]
+    paid = [
+        (aware(r.verified_at), Decimal(r.amount), r.coin, r.network or "—") for r in rows if r.amount and r.amount > 0
+    ]
 
     cur_m = _month_start(today)
     prev_m = _add_months(cur_m, -1)

@@ -1,4 +1,5 @@
 """Discord OAuth: /api/auth/discord/*"""
+
 from __future__ import annotations
 
 import urllib.parse
@@ -101,19 +102,13 @@ async def discord_callback(
         token_json = {}
 
     if token_res.status_code != 200 or "access_token" not in token_json:
-        detail = (
-            token_json.get("error_description")
-            or token_json.get("error")
-            or token_res.text
-        )
+        detail = token_json.get("error_description") or token_json.get("error") or token_res.text
         log.error("discord token exchange failed", extra={"extra": {"detail": str(detail)}})
         raise HTTPException(400, "Token exchange failed")
 
     access_token = token_json["access_token"]
 
-    user_res = await http.get(
-        f"{api}/users/@me", headers={"Authorization": f"Bearer {access_token}"}
-    )
+    user_res = await http.get(f"{api}/users/@me", headers={"Authorization": f"Bearer {access_token}"})
     user_data = user_res.json()
     discord_id = user_data["id"]
     username = user_data.get("username") or user_data.get("global_name")

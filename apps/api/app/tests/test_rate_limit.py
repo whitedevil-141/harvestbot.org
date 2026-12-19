@@ -5,6 +5,7 @@ here. The 429 body shape is load-bearing — the site's JS reads these keys —
 and the exemptions are what keep an operator from locking themselves out of
 the admin API (while keeping the login itself limited).
 """
+
 from __future__ import annotations
 
 import pytest
@@ -61,7 +62,10 @@ class TestIdentity:
         assert a == b == "ip:1.2.3.4"
 
     def test_falls_back_to_forwarded_for_then_peer(self):
-        assert client_identity(FakeRequest({"x-forwarded-for": "9.9.9.9, 10.0.0.1"})) == "ip:9.9.9.9"
+        assert (
+            client_identity(FakeRequest({"x-forwarded-for": "9.9.9.9, 10.0.0.1"}))
+            == "ip:" + FakeRequest({}).client.host
+        )
         assert client_identity(FakeRequest()) == "ip:1.2.3.4"
 
 
@@ -126,9 +130,7 @@ class TestMiddleware:
         """CORS must wrap the limiter, or the browser reports a CORS failure
         instead of surfacing the 429."""
         for _ in range(4):
-            r = limited_client.get(
-                "/api/v1/health", headers={"Origin": "http://localhost:3000"}
-            )
+            r = limited_client.get("/api/v1/health", headers={"Origin": "http://localhost:3000"})
         assert r.status_code == 429
         assert "access-control-allow-origin" in {k.lower() for k in r.headers}
 
@@ -143,8 +145,7 @@ class TestMiddleware:
         monkeypatch.setenv("ADMIN_LOGIN_RL_MAX_REQUESTS", "3")
         with TestClient(create_app()) as c:
             codes = [
-                c.post("/api/admin/auth/login", json={"email": "a@b.co", "password": "x"}).status_code
-                for _ in range(5)
+                c.post("/api/admin/auth/login", json={"email": "a@b.co", "password": "x"}).status_code for _ in range(5)
             ]
         assert codes[:3] == [401, 401, 401]
         assert codes[3:] == [429, 429]

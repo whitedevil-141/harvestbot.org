@@ -35,6 +35,9 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
 #   - BinanceClient's used-transaction set is per-process (the database's
 #     unique constraint is the real guard, this is a fast-path);
 #   - the KeyAuth stats cache would be refreshed once per worker.
+# Client IPs: uvicorn only honours X-Forwarded-For when the TCP peer is listed in
+# FORWARDED_ALLOW_IPS (default 127.0.0.1). Set it to your reverse proxy's address
+# in the host's environment; never "*", which lets any client spoof its address.
 # Sessions and login throttling live in the database, so they already work with
 # more workers. To scale out, move rate limiting to a shared store first.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers", "--forwarded-allow-ips", "*"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers"]

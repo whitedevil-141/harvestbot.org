@@ -7,6 +7,7 @@ PAYMENT_APP_SECRET, comparison is constant-time, and an X-App-Secret header is
 accepted so callers can move off ?app_secret= (query strings end up in logs).
 A blank configured secret fails closed.
 """
+
 from __future__ import annotations
 
 import hmac

@@ -11,6 +11,7 @@ changed is ownership:
 * The CoinMarketCap key comes from config rather than a literal in source.
 * USED_TX / USED_CODES are instance state rather than module globals.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -115,9 +116,7 @@ class BinanceClient:
         params["timestamp"] = int(time.time() * 1000)
         params["recvWindow"] = 60000
         query = urllib.parse.urlencode(params)
-        params["signature"] = hmac.new(
-            self._api_secret.encode(), query.encode(), hashlib.sha256
-        ).hexdigest()
+        params["signature"] = hmac.new(self._api_secret.encode(), query.encode(), hashlib.sha256).hexdigest()
         return params
 
     def signed_get(self, path: str, params: JsonObject) -> JsonObject | list[JsonObject]:
@@ -143,9 +142,7 @@ class BinanceClient:
     # ---- deposits / transactions ----------------------------------------
 
     def fetch_deposits(self, coin: str = "USDT", limit: int = 20) -> list[JsonObject]:
-        result = self.signed_get(
-            "/sapi/v1/capital/deposit/hisrec", {"coin": coin, "limit": limit}
-        )
+        result = self.signed_get("/sapi/v1/capital/deposit/hisrec", {"coin": coin, "limit": limit})
         return result if isinstance(result, list) else []
 
     def fetch_last_transactions(self, limit: int = 5) -> list[JsonObject]:
@@ -331,11 +328,7 @@ class BinanceClient:
 
             # 2. PayPal
             if paypal_id_clean and not self.is_tx_used(paypal_id_clean):
-                paypal_amount = (
-                    self._paypal.amount_for_transaction(paypal_id_clean)
-                    if self._paypal
-                    else None
-                )
+                paypal_amount = self._paypal.amount_for_transaction(paypal_id_clean) if self._paypal else None
                 if paypal_amount is not None:
                     amount = adjust_amount(Decimal(str(paypal_amount)))
                     if amount > 0:
@@ -359,9 +352,7 @@ class BinanceClient:
             log.error("verify_payment error", extra={"extra": {"error": str(e)}})
             return Decimal("0")
 
-    def verify_payment_by_coin(
-        self, coin: str = "USDT", limit: int = 20
-    ) -> tuple[Decimal, str | None]:
+    def verify_payment_by_coin(self, coin: str = "USDT", limit: int = 20) -> tuple[Decimal, str | None]:
         """Find the latest valid unused deposit for a coin."""
         try:
             deposits = self.fetch_deposits(coin, limit)

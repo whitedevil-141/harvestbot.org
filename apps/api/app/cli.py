@@ -8,6 +8,7 @@
 There is no default account and no signup endpoint: the first admin is created
 here, by someone with shell access and DATABASE_URL.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -66,7 +67,9 @@ async def _run(args: argparse.Namespace) -> int:
                 await db.commit()
             elif args.command == "list-admins":
                 for u in (await db.execute(select(AdminUser).order_by(AdminUser.created_at))).scalars():
-                    print(f"{u.email}\t{'active' if u.is_active else 'disabled'}\t2fa={'on' if u.totp_enabled else 'off'}")
+                    print(
+                        f"{u.email}\t{'active' if u.is_active else 'disabled'}\t2fa={'on' if u.totp_enabled else 'off'}"
+                    )
     except (service.AuthError, passwords.WeakPassword) as exc:
         print(str(exc), file=sys.stderr)
         return 1
