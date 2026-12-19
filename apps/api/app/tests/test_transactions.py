@@ -116,7 +116,7 @@ class TestManualAdd:
         out = r.json()
         assert out["source"] == "manual" and out["status"] == "completed"
         assert out["coin"] == "USDT" and out["amount"] == 8 and out["plan"] == "Monthly"
-        assert out["created_by"]
+        assert out["created_by"] == "admin@example.com"  # a person, not a UUID
         assert sql(db_path, "SELECT reference_id, source FROM verified_payments") == [("manual-1", "manual")]
 
     def test_duplicate_reference_is_a_409(self, admin_client):

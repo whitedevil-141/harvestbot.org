@@ -71,8 +71,9 @@ async def list_transactions(
     rows, total, rev_count, revenue = await service.list_transactions(
         db, f, page=page, page_size=page_size, sort=sort, direction=direction
     )
+    actors = await service.actor_emails(db, rows)
     return TransactionPage(
-        items=[service.to_out(r) for r in rows],
+        items=[service.to_out(r, actors) for r in rows],
         total=total,
         page=page,
         page_size=page_size,
@@ -103,7 +104,7 @@ async def export_transactions(
 @router.get("/transactions/{tx_id}", response_model=TransactionOut)
 async def get_transaction(tx_id: int, db: AsyncSession = Depends(get_session)) -> TransactionOut:
     try:
-        return service.to_out(await service.get_transaction(db, tx_id))
+        return await service.out(db, await service.get_transaction(db, tx_id))
     except service.NotFound as exc:
         raise _handle(exc)
 
@@ -137,7 +138,7 @@ async def add_manual_transaction(
             )
         except Exception:  # noqa: BLE001
             log.exception("manual transaction notification failed")
-    return service.to_out(row)
+    return await service.out(db, row)
 
 
 @router.post("/transactions/{tx_id}/void", response_model=TransactionOut)
@@ -150,7 +151,7 @@ async def void_transaction(
     """Remove a transaction. The row is kept (marked voided) and its reference
     stays reserved so the payment cannot be replayed for another license."""
     try:
-        return service.to_out(await service.void(db, ctx, tx_id, body.reason))
+        return await service.out(db, await service.void(db, ctx, tx_id, body.reason))
     except (service.NotFound, service.Conflict) as exc:
         raise _handle(exc)
 
@@ -163,7 +164,7 @@ async def restore_transaction(
     db: AsyncSession = Depends(get_session),
 ) -> TransactionOut:
     try:
-        return service.to_out(await service.restore(db, ctx, tx_id, body.reason))
+        return await service.out(db, await service.restore(db, ctx, tx_id, body.reason))
     except (service.NotFound, service.Conflict) as exc:
         raise _handle(exc)
 

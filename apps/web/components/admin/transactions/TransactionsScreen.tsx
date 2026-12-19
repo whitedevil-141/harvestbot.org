@@ -27,7 +27,6 @@ import {
   formatDateTime,
   formatMoney,
   formatNumber,
-  truncateHash,
   useToast,
 } from "../ui";
 import { AddTransactionModal } from "./AddTransactionModal";
@@ -286,7 +285,7 @@ export function TransactionsScreen() {
                         title={tx.reference_id}
                         tabIndex={-1}
                       >
-                        {truncateHash(tx.reference_id)}
+                        {shortRef(tx.reference_id)}
                       </button>
                     </Td>
                     <Td className="adm-nums text-right font-medium text-adm-text">
@@ -341,6 +340,9 @@ export function TransactionsScreen() {
     </>
   );
 }
+
+/** Long ids keep both ends: the prefix says what it is, the tail tells rows apart. */
+const shortRef = (ref: string) => (ref.length <= 22 ? ref : `${ref.slice(0, 8)}…${ref.slice(-10)}`);
 
 function SortTh({
   label,

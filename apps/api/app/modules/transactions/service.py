@@ -24,6 +24,7 @@ from app.db.models import (
     SOURCE_MANUAL,
     STATUS_COMPLETED,
     STATUS_VOIDED,
+    AdminUser,
     VerifiedPayment,
 )
 from app.modules.audit import service as audit
@@ -118,7 +119,25 @@ def _where(f: TxFilter) -> list:
     return clauses
 
 
-def to_out(row: VerifiedPayment) -> TransactionOut:
+async def actor_emails(db: AsyncSession, rows: list[VerifiedPayment]) -> dict[str, str]:
+    """admin id -> email for everyone named on these rows, in one query.
+
+    created_by / voided_by store the admin's id (the column is 36 chars and must
+    survive an email change). The dashboard wants a person, not a UUID.
+    """
+    ids = {x for r in rows for x in (r.created_by, r.voided_by) if x}
+    if not ids:
+        return {}
+    found = await db.execute(select(AdminUser.id, AdminUser.email).where(AdminUser.id.in_(ids)))
+    return {admin_id: email for admin_id, email in found.all()}
+
+
+async def out(db: AsyncSession, row: VerifiedPayment) -> TransactionOut:
+    return to_out(row, await actor_emails(db, [row]))
+
+
+def to_out(row: VerifiedPayment, actors: dict[str, str] | None = None) -> TransactionOut:
+    actors = actors or {}
     return TransactionOut(
         id=row.id,
         reference_id=row.reference_id,
@@ -132,9 +151,9 @@ def to_out(row: VerifiedPayment) -> TransactionOut:
         status=row.status,
         source=row.source,
         note=row.note,
-        created_by=row.created_by,
+        created_by=actors.get(row.created_by, row.created_by) if row.created_by else None,
         voided_at=aware(row.voided_at),
-        voided_by=row.voided_by,
+        voided_by=actors.get(row.voided_by, row.voided_by) if row.voided_by else None,
         void_reason=row.void_reason,
         plan=plan_label(row.amount) if row.amount else None,
     )
