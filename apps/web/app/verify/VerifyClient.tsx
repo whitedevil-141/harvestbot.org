@@ -31,6 +31,17 @@ import {
   loadLicenseKey,
   saveLicenseKey,
 } from "@/lib/payment/license-key-storage";
+import { formatUsd, normalizePlanToken } from '@/lib/payment/helpers';
+import {
+  getStoredDiscordId,
+  getStoredDiscordName,
+  getStoredDiscordAvatar,
+  resolveDiscordRedirectUri,
+  getCleanReturnUrl,
+  resolveReturnUrl,
+  setOptionalStorageValue,
+  finishDiscordCallback as finishDiscordFlow,
+} from '@/lib/payment/discord-flow';
 
 type MethodId = "binance_pay" | "gift_card" | "crypto";
 
@@ -45,167 +56,13 @@ type VerifyState = {
 };
 
 const PAYMENT_WEBHOOK_URL = apiUrl(ENDPOINTS.paymentWebhook);
-
-const formatUsd = (amount: number) => `$${amount}`;
+import { extractLtcQuote, getNumeric } from '@/lib/payment/ltc-quote';
 
 const normalizeQuery = (value?: string | null) => value?.trim().toLowerCase() ?? "";
 
-const normalizePlanToken = (value?: string | null) =>
-  (value ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
-
-const getStoredDiscordId = () =>
-  typeof window !== "undefined" ? localStorage.getItem("discord_id") : null;
-
-const getStoredDiscordName = () =>
-  typeof window !== "undefined" ? localStorage.getItem("discord_name") : null;
-
-const getStoredDiscordAvatar = () =>
-  typeof window !== "undefined" ? localStorage.getItem("discord_avatar") : null;
-
-const resolveDiscordRedirectUri = () => {
-  if (typeof window === "undefined") return "";
-  const configured = process.env.NEXT_PUBLIC_DISCORD_REDIRECT_URI;
-  if (configured && configured.trim()) return configured.trim();
-  if (window.location.hostname === "localhost") {
-    return "https://harvestbot.org/payment";
-  }
-  return `${window.location.origin}/payment`;
-};
-
-const getCleanReturnUrl = () => {
-  if (typeof window === "undefined") return "";
-  const url = new URL(window.location.href);
-  url.searchParams.delete("code");
-  url.searchParams.delete("discord_id");
-  url.searchParams.delete("discord_name");
-  url.searchParams.delete("discord_avatar");
-  url.searchParams.delete("state");
-  return url.toString();
-};
-
-const isLocalOrigin = (url: URL) =>
-  ["localhost", "127.0.0.1", "0.0.0.0"].includes(url.hostname);
-
-const isAllowedReturnUrl = (url: URL) => {
-  if (typeof window === "undefined") return false;
-  if (url.origin === window.location.origin) return true;
-  return isLocalOrigin(url) && url.pathname.replace(/\/$/, "") === "/payment";
-};
-
-const resolveReturnUrl = () => {
-  if (typeof window === "undefined") return "";
-  const params = new URLSearchParams(window.location.search);
-  const stateParam = params.get("state");
-  if (stateParam) {
-    try {
-      const stateUrl = new URL(stateParam, window.location.origin);
-      if (isAllowedReturnUrl(stateUrl)) {
-        const hasPlan = stateUrl.searchParams.has("plan");
-        const hasAmount = stateUrl.searchParams.has("amount");
-        if (hasPlan || hasAmount) return stateUrl.toString();
-      }
-    } catch {
-      // Ignore invalid state values.
-    }
-  }
-
-  const sessionValue = sessionStorage.getItem("discord_return_url");
-  if (sessionValue) {
-    try {
-      const sessionUrl = new URL(sessionValue, window.location.origin);
-      if (isAllowedReturnUrl(sessionUrl)) return sessionUrl.toString();
-    } catch {
-      // Ignore invalid session values.
-    }
-  }
-
-  return getCleanReturnUrl();
-};
-
-const setOptionalStorageValue = (key: string, value: string | null) => {
-  if (!value) {
-    localStorage.removeItem(key);
-    return;
-  }
-  localStorage.setItem(key, value);
-};
-
-const buildDiscordReturnUrl = (
-  returnUrl: string,
-  identity?: { id?: string; name?: string; avatar?: string }
-) => {
-  if (!returnUrl) return "";
-  try {
-    const target = new URL(returnUrl, window.location.origin);
-    if (!isAllowedReturnUrl(target)) return "";
-
-    if (target.origin !== window.location.origin && identity?.id) {
-      target.searchParams.set("discord_id", identity.id);
-      if (identity.name) target.searchParams.set("discord_name", identity.name);
-      if (identity.avatar) target.searchParams.set("discord_avatar", identity.avatar);
-    }
-
-    return target.toString();
-  } catch {
-    return "";
-  }
-};
-
-const finishDiscordCallback = (identity?: { id?: string; name?: string; avatar?: string }) => {
-  const returnUrl = resolveReturnUrl();
-  sessionStorage.removeItem("discord_redirect_uri");
-  sessionStorage.removeItem("discord_return_url");
-
-  const targetUrl = buildDiscordReturnUrl(returnUrl, identity);
-  if (!targetUrl) {
-    window.history.replaceState({}, document.title, window.location.pathname);
-    return;
-  }
-
-  const target = new URL(targetUrl, window.location.origin);
-  if (target.origin !== window.location.origin || target.pathname !== window.location.pathname) {
-    window.location.replace(target.toString());
-    return;
-  }
-
-  window.history.replaceState({}, document.title, target.toString());
-};
-
-const getNumeric = (value: unknown) => {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string") {
-    const parsed = Number(value.trim());
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return null;
-};
-
-const formatLtc = (value: number) => {
-  const trimmed = value.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
-  return trimmed || value.toFixed(6);
-};
-
-const extractLtcQuote = (data: unknown) => {
-  const record = (data ?? {}) as Record<string, unknown>;
-  const candidates = [
-    record.ltc_amount,
-    record.ltcAmount,
-    record.ltc_value,
-    record.ltcValue,
-    record.ltc,
-    record.amount,
-    record.value,
-    record.result,
-  ];
-
-  for (const entry of candidates) {
-    const numeric = getNumeric(entry);
-    if (numeric !== null) return formatLtc(numeric);
-    if (typeof entry === "string" && entry.trim()) return entry.trim();
-  }
-
-  return null;
-};
+// /verify may hop paths on the same origin, which /payment never does.
+const finishDiscordCallback = (identity?: { id?: string; name?: string; avatar?: string }) =>
+  finishDiscordFlow(resolveReturnUrl(), identity, { navigateOnPathChange: true });
 
 const resolvePlanIdFromParams = (params: { get: (key: string) => string | null }) => {
   const planParam = normalizeQuery(params.get("plan"));
