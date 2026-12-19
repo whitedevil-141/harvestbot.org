@@ -1,0 +1,1091 @@
+{
+  "components": {
+    "schemas": {
+      "AddManualTransactionIn": {
+        "properties": {
+          "amount": {
+            "description": "Amount in USD",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "type": "number"
+          },
+          "coin": {
+            "default": "USDT",
+            "description": "Cryptocurrency (USDT only)",
+            "title": "Coin",
+            "type": "string"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "License key (optional)",
+            "title": "Key"
+          },
+          "network": {
+            "description": "Blockchain network (e.g., Ethereum, Polygon)",
+            "minLength": 1,
+            "title": "Network",
+            "type": "string"
+          },
+          "transaction_id": {
+            "description": "Unique transaction ID",
+            "minLength": 1,
+            "title": "Transaction Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "transaction_id",
+          "amount",
+          "network"
+        ],
+        "title": "AddManualTransactionIn",
+        "type": "object"
+      },
+      "GlobalResourcesOut": {
+        "properties": {
+          "total_elixir": {
+            "title": "Total Elixir",
+            "type": "integer"
+          },
+          "total_gold": {
+            "title": "Total Gold",
+            "type": "integer"
+          },
+          "total_runtime_seconds": {
+            "title": "Total Runtime Seconds",
+            "type": "integer"
+          },
+          "total_users": {
+            "default": 0,
+            "title": "Total Users",
+            "type": "integer"
+          },
+          "total_wall": {
+            "title": "Total Wall",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_gold",
+          "total_elixir",
+          "total_wall",
+          "total_runtime_seconds"
+        ],
+        "title": "GlobalResourcesOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "LoginRequest": {
+        "properties": {
+          "password": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "LoginRequest",
+        "type": "object"
+      },
+      "SessionInfo": {
+        "properties": {
+          "authenticated": {
+            "title": "Authenticated",
+            "type": "boolean"
+          },
+          "issued_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued At"
+          }
+        },
+        "required": [
+          "authenticated"
+        ],
+        "title": "SessionInfo",
+        "type": "object"
+      },
+      "TokenResponse": {
+        "description": "Login response: the signed bearer token the SPA stores and replays.",
+        "properties": {
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "TokenResponse",
+        "type": "object"
+      },
+      "USDTToLTCIn": {
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          }
+        },
+        "required": [
+          "amount"
+        ],
+        "title": "USDTToLTCIn",
+        "type": "object"
+      },
+      "USDTToLTCOut": {
+        "properties": {
+          "ltc_amount": {
+            "default": "0",
+            "title": "Ltc Amount",
+            "type": "string"
+          },
+          "usdt_amount": {
+            "default": "0",
+            "title": "Usdt Amount",
+            "type": "string"
+          }
+        },
+        "title": "USDTToLTCOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VerifyPaymentIn": {
+        "properties": {
+          "coin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coin"
+          },
+          "existing_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Username"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "redeem_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redeem Code"
+          },
+          "redeem_codes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Up to 3 gift card codes whose values are summed.",
+            "title": "Redeem Codes"
+          },
+          "tx_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Id"
+          }
+        },
+        "title": "VerifyPaymentIn",
+        "type": "object"
+      },
+      "VerifyPaymentOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "number"
+          },
+          "coin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coin"
+          },
+          "existing_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Existing Username"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "plan_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Days"
+          },
+          "redeem_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redeem Code"
+          },
+          "redeem_codes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redeem Codes"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "transaction_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transaction Id"
+          },
+          "tx_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Id"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "verified",
+          "amount"
+        ],
+        "title": "VerifyPaymentOut",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Harvest Bot ",
+    "title": "AI Support System",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/": {
+      "get": {
+        "description": "The gateway's public root.\n\nStays a 200 JSON body rather than redirecting anywhere: uptime monitors\nand the rate limiter's \"root\" bucket already target this path, and a\n307 would change its status code for them.",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Root  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Root"
+      }
+    },
+    "/api/admin/auth/check": {
+      "get": {
+        "description": "401s when unauthenticated \u2014 used to verify the guard itself.",
+        "operationId": "check_api_admin_auth_check_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Check Api Admin Auth Check Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check",
+        "tags": [
+          "admin:auth"
+        ]
+      }
+    },
+    "/api/admin/auth/login": {
+      "post": {
+        "operationId": "login_api_admin_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Login",
+        "tags": [
+          "admin:auth"
+        ]
+      }
+    },
+    "/api/admin/auth/logout": {
+      "post": {
+        "description": "No-op server-side: the bearer token is stateless, so there is nothing to\nrevoke. Kept so the SPA's logout call has somewhere to land; the client\ndiscards its stored token regardless of the response.",
+        "operationId": "logout_api_admin_auth_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Logout",
+        "tags": [
+          "admin:auth"
+        ]
+      }
+    },
+    "/api/admin/auth/me": {
+      "get": {
+        "description": "Session probe. Returns 200 either way so the SPA can route on the body\nrather than having to treat a 401 as a non-error.",
+        "operationId": "me_api_admin_auth_me_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Me",
+        "tags": [
+          "admin:auth"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "description": "Unauthenticated so load balancers and uptime monitors can probe it.\n\nDeliberately says nothing beyond \"the process is up\".",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Api Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/website/admin/verified_payments": {
+      "get": {
+        "operationId": "admin_verified_payments_api_website_admin_verified_payments_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Admin Verified Payments Api Website Admin Verified Payments Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Verified Payments",
+        "tags": [
+          "website-admin"
+        ]
+      },
+      "post": {
+        "description": "Record a payment that was settled outside the automated flow.",
+        "operationId": "admin_add_manual_transaction_api_website_admin_verified_payments_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddManualTransactionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Admin Add Manual Transaction Api Website Admin Verified Payments Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Add Manual Transaction",
+        "tags": [
+          "website-admin"
+        ]
+      }
+    },
+    "/api/website/auth/discord/callback": {
+      "get": {
+        "operationId": "discord_callback_api_website_auth_discord_callback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "redirect_uri",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Redirect Uri"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Discord Callback Api Website Auth Discord Callback Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discord Callback",
+        "tags": [
+          "discord"
+        ]
+      }
+    },
+    "/api/website/auth/discord/login": {
+      "get": {
+        "operationId": "discord_login_api_website_auth_discord_login_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Discord Login Api Website Auth Discord Login Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Discord Login",
+        "tags": [
+          "discord"
+        ]
+      }
+    },
+    "/api/website/payment/webhook": {
+      "post": {
+        "description": "Grant the premium role after an off-platform purchase.\n\nNOTE: this endpoint verifies no signature \u2014 it trusts any caller that\nsupplies a discord_id already present in the database. That is the\nbehaviour it shipped with and is preserved here, but it means anyone who\nlearns a registered Discord id can grant themselves the role. Worth\nclosing with a shared secret or provider signature check.",
+        "operationId": "payment_webhook_api_website_payment_webhook_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Data",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Payment Webhook Api Website Payment Webhook Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Payment Webhook",
+        "tags": [
+          "webhook"
+        ]
+      }
+    },
+    "/api/website/payments/USDTtoLTC": {
+      "post": {
+        "description": "Convert a USDT amount to the LTC amount to send, at the current rate.",
+        "operationId": "convert_usdt_to_ltc_api_website_payments_USDTtoLTC_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/USDTToLTCIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/USDTToLTCOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Convert Usdt To Ltc",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/website/payments/verify": {
+      "post": {
+        "description": "Verify a payment and issue or extend a license.\n\nEvery failure path is reported to the caller through\npublic_verify_error_message: the specific reason goes to the log, not to\nthe response, so this endpoint cannot be used to probe which references\nexist.",
+        "operationId": "verify_payment_endpoint_api_website_payments_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyPaymentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyPaymentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Payment Endpoint",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/website/stats": {
+      "get": {
+        "operationId": "bot_stats_api_website_stats_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Bot Stats Api Website Stats Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Bot Stats",
+        "tags": [
+          "stats"
+        ]
+      }
+    },
+    "/api/website/vars/resources": {
+      "get": {
+        "operationId": "get_global_vars_api_website_vars_resources_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "app_secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "App Secret"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-App-Secret",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-App-Secret"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlobalResourcesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Global Vars",
+        "tags": [
+          "stats"
+        ]
+      }
+    },
+    "/debug/binance": {
+      "get": {
+        "description": "Can this host reach Binance at all?\n\nPayment verification fails identically whether the credentials are\nwrong or the outbound request never arrives, and the second is the more\ncommon cause on a new host: Binance geo-blocks a number of regions and\ncloud ranges, answering 451 from the edge before the API is involved.\n/api/v3/time is the cheapest way to tell those apart \u2014 public,\nunsigned, and unaffected by whether BINANCE_API_KEY is set.\n\nAlways a 200, including on failure. The app's catch-all handler turns\nany exception into `{\"detail\": \"Internal server error\"}`, which would\nhide the one detail this endpoint exists to report, so the error is the\npayload instead of the status.",
+        "operationId": "debug_binance_debug_binance_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Debug Binance Debug Binance Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Debug Binance",
+        "tags": [
+          "system"
+        ]
+      }
+    }
+  }
+}

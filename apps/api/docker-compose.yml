@@ -1,0 +1,24 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    # Compose parses this file itself, with stricter rules than python-dotenv:
+    # a key with trailing whitespace before `=` becomes unreadable rather than
+    # being trimmed. Keep .env free of it.
+    env_file:
+      - .env
+    volumes:
+      # Persists both the Chroma KB and admin.db (conversations, analytics,
+      # and the versioned bot config) across restarts.
+      - ./data:/app/data
+    restart: unless-stopped
+    depends_on:
+      - redis
+
+  # Optional — only used when SESSION_BACKEND=redis.
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
