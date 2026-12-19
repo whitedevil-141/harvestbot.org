@@ -1,6 +1,6 @@
 -- Plain SQL equivalent of alembic/versions/0002_app_settings.py.
 -- Additive and idempotent: safe to run more than once.
--- STATUS: NOT YET APPLIED to production.
+-- STATUS: APPLIED to production on 2026-12-20 via the Supabase connector (migration harvestbot_0002_app_settings).
 
 CREATE TABLE IF NOT EXISTS app_settings (
     key         varchar(64)  NOT NULL,
