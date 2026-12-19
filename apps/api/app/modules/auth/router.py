@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -9,6 +11,7 @@ from app.core.config import Settings, get_settings
 from app.core.logging import get_logger
 from app.core.net import client_ip
 from app.db.session import get_session
+from app.integrations.notifications import spawn
 from app.modules.auth import passwords, service
 from app.modules.auth.deps import AdminContext, check_origin, optional_admin, require_admin
 from app.modules.auth.schemas import (
@@ -24,6 +27,20 @@ from app.modules.auth.schemas import (
 
 log = get_logger(__name__)
 router = APIRouter(prefix="/auth", tags=["admin:auth"])
+
+# One lockout alert per account per window. Otherwise whoever is guessing passwords
+# also floods the channel, and Discord rate-limits the webhook that matters most.
+_LOCKOUT_ALERT_EVERY = 15 * 60
+
+
+def _notify_security(request: Request, title: str, description: str, fields, *, alert=False):
+    notifier = getattr(request.app.state, "notifier", None)
+    if notifier is not None and notifier.configured:
+        spawn(notifier.security_event(title, description, fields, alert=alert))
+
+
+def _device(request: Request) -> str:
+    return (request.headers.get("user-agent") or "unknown")[:120]
 
 
 def _me(ctx: AdminContext) -> MeOut:
@@ -81,6 +98,24 @@ async def login(
         )
     except service.Throttled as exc:
         log.warning("admin login throttled", extra={"extra": {"ip": ip}})
+        email_key = service.normalize_email(body.email)
+        now = time.monotonic()
+        # Per app instance, not module state: it must not leak between apps (or tests).
+        alerted = getattr(request.app.state, "lockout_alerts", None)
+        if alerted is None:
+            alerted = request.app.state.lockout_alerts = {}
+        if now - alerted.get(email_key, -1e9) > _LOCKOUT_ALERT_EVERY:
+            alerted[email_key] = now
+            _notify_security(
+                request,
+                "Admin Sign-in Locked",
+                "Too many failed sign-in attempts. If this was not you, someone is guessing a password.",
+                [
+                    {"name": "Account", "value": email_key[:100], "inline": True},
+                    {"name": "From", "value": ip, "inline": True},
+                ],
+                alert=True,
+            )
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
             "Too many failed attempts. Try again later.",
@@ -96,6 +131,16 @@ async def login(
 
     _set_cookie(response, settings, issued.token)
     ctx = AdminContext(user=issued.user, session=issued.session, ip=ip)
+    _notify_security(
+        request,
+        "Admin Signed In",
+        "A new dashboard session was started.",
+        [
+            {"name": "Account", "value": issued.user.email, "inline": True},
+            {"name": "From", "value": ip, "inline": True},
+            {"name": "Device", "value": _device(request), "inline": False},
+        ],
+    )
     return _me(ctx)
 
 

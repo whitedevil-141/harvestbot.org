@@ -341,6 +341,23 @@ async def verify_payment_and_generate_key(
             "payment left pending after license issued; reconcile manually",
             extra={"extra": {"refs": claimed, "license": verification_artifact, "amount": amount}},
         )
+        # The server log is not where an operator is looking. This needs a human.
+        try:
+            await payments.notifier.send_embed(
+                title="Payment Needs Manual Reconciliation",
+                description=(
+                    "A license was issued but the payment could not be marked complete. "
+                    "The buyer has their key. Find the row in the dashboard (status Pending) "
+                    "and confirm it by hand."
+                ),
+                fields=[
+                    {"name": "Reference(s)", "value": ", ".join(f"`{c}`" for c in claimed) or "-", "inline": False},
+                    {"name": "Amount (USDT)", "value": str(amount), "inline": True},
+                ],
+                color=0xFF5555,
+            )
+        except Exception:  # noqa: BLE001
+            log.exception("reconciliation alert failed")
 
     transaction_id_out = None if is_order_ref else matched_tx
     source = "Binance Pay" if order_id else "Redeem Code" if gift_codes else f"{coin or asset or 'USDT'} Deposit"

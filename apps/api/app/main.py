@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -17,6 +18,7 @@ from app.core.logging import configure_logging, get_logger
 from app.core.rate_limit import RateLimitMiddleware
 from app.db.base import Base
 from app.db.session import create_engine, create_sessionmaker
+from app.integrations.notifications import DiscordNotifier, drain
 from app.routing import include_legacy_aliases, include_routers
 
 log = get_logger(__name__)
@@ -49,6 +51,7 @@ async def lifespan(app: FastAPI):
     app.state.sessionmaker = None
     app.state.payments = None
     app.state.notifier = None
+    app.state.notifier_http = None
 
     if settings.database_url:
         engine = create_engine(settings)
@@ -71,6 +74,13 @@ async def lifespan(app: FastAPI):
     if app.state.payments is None:
         log.info("payments inactive: payment routes answer 503")
 
+    # Admin activity goes to Discord whenever a webhook is configured, even if the
+    # payment gateway is switched off.
+    if app.state.notifier is None and settings.discord_webhook_url:
+        app.state.notifier_http = httpx.AsyncClient(timeout=10.0)
+        app.state.notifier = DiscordNotifier(settings, app.state.notifier_http)
+    log.info("discord logging %s", "on" if app.state.notifier and app.state.notifier.configured else "off")
+
     log.info("startup complete", extra={"extra": {"seconds": round(time.perf_counter() - started, 2)}})
     try:
         yield
@@ -78,6 +88,9 @@ async def lifespan(app: FastAPI):
         log.info("shutting down")
         if app.state.payments is not None:
             await shutdown_payment_container(app.state.payments)
+        await drain()
+        if app.state.notifier_http is not None:
+            await app.state.notifier_http.aclose()
         if app.state.engine is not None:
             await app.state.engine.dispose()
         shutdown_executor()

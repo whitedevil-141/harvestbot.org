@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
 from app.db.session import get_session
+from app.integrations.notifications import spawn
 from app.modules.auth.deps import AdminContext, require_admin
 from app.modules.transactions import service
 from app.modules.transactions.schemas import (
@@ -109,6 +110,38 @@ async def get_transaction(tx_id: int, db: AsyncSession = Depends(get_session)) -
         raise _handle(exc)
 
 
+def _announce(
+    request: Request,
+    kind: str,
+    tx: TransactionOut,
+    ctx: AdminContext,
+    *,
+    reason: str | None = None,
+    note: str | None = None,
+) -> None:
+    """Post the change to Discord without holding the response.
+
+    Fire-and-forget, so a slow or failing webhook neither delays the admin nor
+    can undo a change that is already committed.
+    """
+    notifier = getattr(request.app.state, "notifier", None)
+    if notifier is None or not notifier.configured:
+        return
+    spawn(
+        notifier.transaction_event(
+            kind,
+            reference=tx.reference_id,
+            amount=tx.amount,
+            coin=tx.coin,
+            network=tx.network,
+            plan=tx.plan,
+            actor=ctx.user.email,
+            reason=reason,
+            note=note,
+        )
+    )
+
+
 @router.post("/transactions", response_model=TransactionOut, status_code=status.HTTP_201_CREATED)
 async def add_manual_transaction(
     body: ManualTransactionIn,
@@ -121,52 +154,43 @@ async def add_manual_transaction(
     except service.Conflict as exc:
         raise _handle(exc)
 
-    # Same Discord delivery embed the old endpoint sent. Best effort, after the
-    # commit: a webhook failure must not lose a recorded transaction.
-    notifier = getattr(request.app.state, "notifier", None)
-    if notifier is not None:
-        try:
-            await notifier.key_delivered(
-                key=row.key or "[Manual Entry]",
-                amount=int(row.amount),
-                plan_days=0,
-                coin=row.coin,
-                network=row.network or "",
-                transaction_id=row.reference_id,
-                source="Manual Admin Entry",
-                message="Transaction manually added by admin",
-            )
-        except Exception:  # noqa: BLE001
-            log.exception("manual transaction notification failed")
-    return await service.out(db, row)
+    out = await service.out(db, row)
+    _announce(request, "added", out, ctx, note=row.note)
+    return out
 
 
 @router.post("/transactions/{tx_id}/void", response_model=TransactionOut)
 async def void_transaction(
     tx_id: int,
     body: VoidIn,
+    request: Request,
     ctx: AdminContext = Depends(require_admin),
     db: AsyncSession = Depends(get_session),
 ) -> TransactionOut:
     """Remove a transaction. The row is kept (marked voided) and its reference
     stays reserved so the payment cannot be replayed for another license."""
     try:
-        return await service.out(db, await service.void(db, ctx, tx_id, body.reason))
+        out = await service.out(db, await service.void(db, ctx, tx_id, body.reason))
     except (service.NotFound, service.Conflict) as exc:
         raise _handle(exc)
+    _announce(request, "removed", out, ctx, reason=body.reason)
+    return out
 
 
 @router.post("/transactions/{tx_id}/restore", response_model=TransactionOut)
 async def restore_transaction(
     tx_id: int,
     body: VoidIn,
+    request: Request,
     ctx: AdminContext = Depends(require_admin),
     db: AsyncSession = Depends(get_session),
 ) -> TransactionOut:
     try:
-        return await service.out(db, await service.restore(db, ctx, tx_id, body.reason))
+        out = await service.out(db, await service.restore(db, ctx, tx_id, body.reason))
     except (service.NotFound, service.Conflict) as exc:
         raise _handle(exc)
+    _announce(request, "restored", out, ctx, reason=body.reason)
+    return out
 
 
 @router.get("/overview", response_model=OverviewOut)
