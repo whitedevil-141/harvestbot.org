@@ -67,6 +67,19 @@ async def fresh_db():
     await admin.close()
 
 
+@pytest.fixture(params=["fresh", "prod-shaped"])
+async def app_db(request, fresh_db):
+    """A migrated database, built two ways: from nothing, and from the shape the
+    live Supabase tables have (NOT NULL key with no default, GENERATED ALWAYS id,
+    existing rows). The app must work on both; only the second is production."""
+    if request.param == "prod-shaped":
+        conn = await _connect(fresh_db)
+        await conn.execute(PROD_SHAPE)
+        await conn.close()
+    await _migrate(fresh_db)
+    return fresh_db
+
+
 async def _connect(db: str) -> asyncpg.Connection:
     return await asyncpg.connect(_dsn(db))
 
@@ -185,14 +198,13 @@ async def test_the_audit_log_is_append_only(fresh_db):
     await conn.close()
 
 
-async def test_the_unique_constraint_arbitrates_a_real_race(fresh_db, monkeypatch):
+async def test_the_unique_constraint_arbitrates_a_real_race(app_db, monkeypatch):
     """20 concurrent claims of one reference over real connections: one winner."""
     from app.core.config import get_settings
     from app.db.session import create_engine, create_sessionmaker
     from app.modules.payments import repo
 
-    await _migrate(fresh_db)
-    monkeypatch.setenv("DATABASE_URL", _dsn(fresh_db))
+    monkeypatch.setenv("DATABASE_URL", _dsn(app_db))
     get_settings.cache_clear()
     engine = create_engine(get_settings())
     sm = create_sessionmaker(engine)
@@ -213,7 +225,7 @@ async def test_the_unique_constraint_arbitrates_a_real_race(fresh_db, monkeypatc
     get_settings.cache_clear()
 
 
-async def test_the_app_boots_and_serves_admin_login_on_postgres(fresh_db, monkeypatch):
+async def test_the_app_boots_and_serves_admin_login_on_postgres(app_db, monkeypatch):
     """End to end on the real driver (asyncpg): migrate, create an admin, log in,
     add and remove a transaction."""
     from fastapi.testclient import TestClient
@@ -223,8 +235,7 @@ async def test_the_app_boots_and_serves_admin_login_on_postgres(fresh_db, monkey
     from app.main import create_app
     from app.modules.auth import service
 
-    await _migrate(fresh_db)
-    monkeypatch.setenv("DATABASE_URL", _dsn(fresh_db))
+    monkeypatch.setenv("DATABASE_URL", _dsn(app_db))
     monkeypatch.setenv("RATE_LIMIT_ENABLED", "false")
     monkeypatch.setenv("CORS_ORIGINS", "http://localhost:3000")
     get_settings.cache_clear()
@@ -241,6 +252,7 @@ async def test_the_app_boots_and_serves_admin_login_on_postgres(fresh_db, monkey
             )
             assert r.status_code == 200, r.text
             h = {"X-CSRF-Token": r.json()["csrf_token"]}
+            baseline = c.get("/api/admin/transactions").json()["total"]  # 0, or the seeded rows
             created = c.post(
                 "/api/admin/transactions", headers=h, json={"reference_id": "pg-1", "amount": "6", "network": "TRX"}
             )
@@ -256,7 +268,7 @@ async def test_the_app_boots_and_serves_admin_login_on_postgres(fresh_db, monkey
                 c.post(f"/api/admin/transactions/{tid}/void", headers=h, json={"reason": "postgres check"}).status_code
                 == 200
             )
-            assert c.get("/api/admin/transactions").json()["total"] == 0
+            assert c.get("/api/admin/transactions").json()["total"] == baseline
             assert c.get("/api/admin/overview").status_code == 200
             assert c.get("/api/admin/transactions/export.csv").status_code == 200
             actions = [i["action"] for i in c.get("/api/admin/audit").json()["items"]]
@@ -264,3 +276,72 @@ async def test_the_app_boots_and_serves_admin_login_on_postgres(fresh_db, monkey
 
     await asyncio.to_thread(drive)
     get_settings.cache_clear()
+
+
+async def test_the_pre_rebuild_api_can_keep_writing_during_the_cutover(fresh_db):
+    """Between migrating production and switching the API over, the OLD API is still
+    inserting rows with the OLD column list (no status/source). Those inserts must
+    succeed and read back as completed/auto, or checkout breaks mid-deploy."""
+    conn = await _connect(fresh_db)
+    await conn.execute(PROD_SHAPE)
+    await _migrate(fresh_db)
+
+    await conn.execute(
+        "INSERT INTO verified_payments (reference_id, transaction_id, amount, coin, network, key) "
+        "VALUES ('old-api-1', 'old-api-1', 6, 'USDT', 'TRX', 'LICENSE-1')"
+    )
+    row = await conn.fetchrow("SELECT status, source, voided_at FROM verified_payments WHERE reference_id='old-api-1'")
+    assert (row["status"], row["source"], row["voided_at"]) == ("completed", "auto", None)
+
+    # Its unique constraint still stops a replay.
+    with pytest.raises(asyncpg.UniqueViolationError):
+        await conn.execute(
+            "INSERT INTO verified_payments (reference_id, amount, coin, key) VALUES ('old-api-1', 6, 'USDT', 'DUP')"
+        )
+    await conn.close()
+
+
+async def test_the_orm_models_match_the_production_tables(app_db, monkeypatch):
+    """Every column the models select must exist in the real tables. A column the
+    model has but production lacks fails here, not at the first live request."""
+    from sqlalchemy import select
+
+    from app.core.config import get_settings
+    from app.db.models import DiscordUser, VerifiedPayment
+    from app.db.session import create_engine, create_sessionmaker
+
+    monkeypatch.setenv("DATABASE_URL", _dsn(app_db))
+    get_settings.cache_clear()
+    engine = create_engine(get_settings())
+    try:
+        async with create_sessionmaker(engine)() as db:
+            payments = (await db.execute(select(VerifiedPayment))).scalars().all()
+            users = (await db.execute(select(DiscordUser))).scalars().all()
+            if payments:  # the prod-shaped database carries rows
+                assert {p.reference_id for p in payments} >= {"tx-1", "order-2", "gift-3"}
+                assert all(p.status == "completed" and p.source == "auto" for p in payments)
+                assert {u.discord_id: u.paid for u in users} == {"111": True, "222": False}
+    finally:
+        await engine.dispose()
+        get_settings.cache_clear()
+
+
+async def test_a_manual_add_without_a_key_works_on_the_not_null_key_column(app_db, monkeypatch):
+    """Production's `key` is NOT NULL with no default. A manual transaction entered
+    without a license key must store '' rather than NULL."""
+    from app.core.config import get_settings
+    from app.db.session import create_engine, create_sessionmaker
+    from app.modules.payments import repo
+
+    monkeypatch.setenv("DATABASE_URL", _dsn(app_db))
+    get_settings.cache_clear()
+    engine = create_engine(get_settings())
+    try:
+        sm = create_sessionmaker(engine)
+        assert await repo.claim(sm, [repo.Claim("claim-nokey", Decimal(6), "USDT", "TRX")]) is True
+        conn = await _connect(app_db)
+        assert await conn.fetchval("SELECT key FROM verified_payments WHERE reference_id='claim-nokey'") == ""
+        await conn.close()
+    finally:
+        await engine.dispose()
+        get_settings.cache_clear()
