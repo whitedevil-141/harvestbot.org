@@ -58,7 +58,7 @@ def upgrade() -> None:
                 "verified_at", sa.DateTime(timezone=True), nullable=False,
                 server_default=sa.text("now()"),
             ),
-            sa.CheckConstraint("length(trim(reference_id)) > 0", name="ck_verified_payments_reference_not_blank"),
+            sa.CheckConstraint("length(trim(reference_id)) > 0", name="reference_not_blank"),
         )
 
     cols = _columns(sa.inspect(bind), "verified_payments")
@@ -80,7 +80,8 @@ def upgrade() -> None:
     )).first() if pg else None
     if not has_status_check:
         op.create_check_constraint(
-            "ck_verified_payments_status_valid", "verified_payments",
+            # The metadata naming convention prefixes this to ck_verified_payments_status_valid.
+            "status_valid", "verified_payments",
             "status IN ('pending','completed','voided')",
         )
     op.execute(
