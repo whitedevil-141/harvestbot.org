@@ -23,7 +23,7 @@ def main() -> None:
     spec = create_app().openapi()
     target = ROOT / "docs" / "openapi.json"
     target.parent.mkdir(exist_ok=True)
-    target.write_text(json.dumps(spec, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    target.write_text(json.dumps(spec, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     operations = sum(len(methods) for methods in spec["paths"].values())
     print(f"wrote {target.relative_to(ROOT)}: {len(spec['paths'])} paths, {operations} operations")
 

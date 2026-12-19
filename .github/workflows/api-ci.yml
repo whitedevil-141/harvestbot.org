@@ -43,7 +43,7 @@ jobs:
             apps/api/requirements.txt
             apps/api/requirements-dev.txt
 
-      - run: pip install -r requirements-dev.txt
+      - run: pip install -c requirements.lock.txt -r requirements-dev.txt
 
       - name: Lint
         run: ruff check app alembic main.py
