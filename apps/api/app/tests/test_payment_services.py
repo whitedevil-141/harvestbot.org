@@ -13,14 +13,14 @@ import httpx
 import pytest
 
 from app.core.config import Settings
-from app.services.payments.binance import (
+from app.integrations.binance import (
     BinanceClient,
     _extract_tx_list,
     _redeem_error_detail,
     _redeem_status,
     tx_id,
 )
-from app.services.payments.plans import (
+from app.modules.payments.plans import (
     DAYS_MAP,
     active_days_map,
     adjust_amount,
@@ -96,7 +96,7 @@ class TestAdjustAmount:
 
     def test_price_lists_do_not_overlap(self):
         """'both' is a union; an amount in both lists would be ambiguous."""
-        from app.services.payments.plans import PROMO_DAYS_MAP, REGULAR_DAYS_MAP
+        from app.modules.payments.plans import PROMO_DAYS_MAP, REGULAR_DAYS_MAP
 
         assert not set(PROMO_DAYS_MAP) & set(REGULAR_DAYS_MAP)
         assert set(DAYS_MAP) == set(PROMO_DAYS_MAP) | set(REGULAR_DAYS_MAP)

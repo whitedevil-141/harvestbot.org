@@ -1,8 +1,10 @@
-"""Payment endpoint behaviour, driven through fakes.
+"""Payment endpoint behaviour, driven through fakes for the providers and a
+REAL (SQLite) database for persistence.
 
-Every collaborator is injected via dependency_overrides rather than
-configured through the environment: these tests must never depend on whether
-the machine running them happens to hold Binance credentials.
+Binance, KeyAuth and Discord are injected via dependency_overrides rather than
+configured through the environment: these tests must never depend on whether the
+machine running them happens to hold live credentials. The database is real, so
+the single-use guarantee under test is the actual unique constraint.
 """
 from __future__ import annotations
 
@@ -12,35 +14,36 @@ from decimal import Decimal
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.deps import get_payments
+from app.container import get_payments
+from app.integrations.errors import PaymentVerificationError
 from app.main import create_app
-from app.services.payments.errors import PaymentVerificationError
+from app.tests.conftest import sql
 
 APP_SECRET = "test-app-secret"
 
 
-class FakeDB:
-    def __init__(self, verified: set[str] | None = None, rows: list[dict] | None = None):
-        self.verified = verified or set()
-        self.rows = rows if rows is not None else []
-        self.marked: list[tuple] = []
-        self.manual: list[tuple] = []
+class Rows:
+    """Read verified_payments straight from the test database."""
 
-    def is_payment_verified(self, reference_id):
-        return reference_id in self.verified
+    def __init__(self, db_path):
+        self._db = db_path
 
-    def mark_payment_verified(self, *args):
-        self.marked.append(args)
-        self.verified.add(args[0])
+    def all(self):
+        return sql(
+            self._db,
+            "SELECT reference_id, amount, coin, key, network, status FROM verified_payments ORDER BY id",
+        )
 
-    def fetch_all_verified_payments(self):
-        return self.rows
+    def refs(self):
+        return {r[0] for r in self.all()}
 
-    def add_manual_transaction(self, *args):
-        self.manual.append(args)
-
-    def get_verified_payment(self, reference_id):
-        return next((r for r in self.rows if r.get("reference_id") == reference_id), None)
+    def seed(self, reference_id, status="completed"):
+        sql(
+            self._db,
+            "INSERT INTO verified_payments (reference_id, amount, coin, key, network, status, source, verified_at)"
+            " VALUES (?, 6, 'USDT', 'k', 'TRX', ?, 'auto', CURRENT_TIMESTAMP)",
+            (reference_id, status),
+        )
 
 
 class FakeBinance:
@@ -124,26 +127,35 @@ class FakeCache:
 
 
 class FakePayments:
+    """Stands in for PaymentContainer. `sessionmaker` resolves lazily because the
+    app (and its database) only exists once the TestClient starts."""
+
     def __init__(self, **overrides):
-        self.db = overrides.get("db") or FakeDB()
+        self._app = None
         self.binance = overrides.get("binance") or FakeBinance()
         self.keyauth = overrides.get("keyauth") or FakeKeyAuth()
         self.notifier = overrides.get("notifier") or FakeNotifier()
         self.keyauth_cache = overrides.get("keyauth_cache") or FakeCache()
         self.verify_semaphore = asyncio.Semaphore(5)
 
+    @property
+    def sessionmaker(self):
+        return self._app.state.sessionmaker
+
 
 @pytest.fixture
-def make_client(app_env, monkeypatch):
-    """A TestClient whose payment container is a fake."""
+def make_client(app_env, db_path, monkeypatch):
+    """A TestClient whose payment container is a fake. Returns (build, rows)."""
     monkeypatch.setenv("PAYMENT_APP_SECRET", APP_SECRET)
 
     def _build(payments: FakePayments | None = None):
         app = create_app()
         if payments is not None:
+            payments._app = app
             app.dependency_overrides[get_payments] = lambda: payments
         return TestClient(app)
 
+    _build.rows = Rows(db_path)
     return _build
 
 
@@ -185,7 +197,7 @@ class TestVerify:
         if days is not None:
             assert r.json()["plan_days"] == days
         else:
-            assert not payments.db.marked, "an unaccepted price consumed the payment"
+            assert not make_client.rows.all(), "an unaccepted price consumed the payment"
 
     def test_the_legacy_path_still_verifies(self, make_client):
         """The site's checkout JS posts to /api/v1/payments/verify.
@@ -202,17 +214,29 @@ class TestVerify:
 
     def test_payment_is_recorded_before_the_notification(self, make_client):
         """A webhook failure must not lose an already-issued license."""
-        db = FakeDB()
-        payments = FakePayments(db=db, binance=FakeBinance(amount=Decimal("1")))
+        payments = FakePayments(binance=FakeBinance(amount=Decimal("1")))
         with make_client(payments) as client:
             client.post("/api/website/payments/verify", json={"tx_id": "tx-1", "coin": "USDT"})
-        assert db.marked, "payment was not recorded"
+        rows = make_client.rows.all()
+        assert rows and rows[0][5] == "completed", "payment was not recorded"
+        assert rows[0][3] == "ABCD-EFGH-IJKL-MNOP", "the issued key was not stored"
         assert payments.notifier.sent, "notification was not sent"
 
-    def test_replayed_reference_is_rejected(self, make_client):
-        db = FakeDB(verified={"tx-used"})
-        payments = FakePayments(db=db, binance=FakeBinance(amount=Decimal("6")))
+    def test_a_failing_notification_does_not_fail_the_purchase(self, make_client):
+        class Boom(FakeNotifier):
+            async def key_delivered(self, **kwargs):
+                raise RuntimeError("discord is down")
+
+        payments = FakePayments(binance=FakeBinance(amount=Decimal("1")), notifier=Boom())
         with make_client(payments) as client:
+            r = client.post("/api/website/payments/verify", json={"tx_id": "tx-2", "coin": "USDT"})
+        assert r.status_code == 200
+        assert r.json()["key"]
+
+    def test_replayed_reference_is_rejected(self, make_client):
+        payments = FakePayments(binance=FakeBinance(amount=Decimal("6")))
+        with make_client(payments) as client:
+            make_client.rows.seed("tx-used")
             r = client.post("/api/website/payments/verify", json={"tx_id": "tx-used", "coin": "USDT"})
         assert r.status_code == 409
         assert "already been used" in r.json()["detail"]
@@ -231,9 +255,7 @@ class TestVerify:
 
     def test_unknown_username_never_consumes_the_payment(self, make_client):
         """The username is checked first, so a typo cannot burn a payment."""
-        db = FakeDB()
         payments = FakePayments(
-            db=db,
             binance=FakeBinance(amount=Decimal("6")),
             keyauth=FakeKeyAuth(verify_ok=False),
         )
@@ -243,7 +265,7 @@ class TestVerify:
                 json={"tx_id": "tx-x", "coin": "USDT", "existing_username": "ghost"},
             )
         assert r.status_code == 404
-        assert not db.marked, "payment was consumed despite an invalid username"
+        assert not make_client.rows.all(), "payment was consumed despite an invalid username"
 
     def test_existing_username_extends_instead_of_issuing(self, make_client):
         payments = FakePayments(binance=FakeBinance(amount=Decimal("3")))
@@ -297,10 +319,9 @@ class TestMultiGiftCard:
 
     def test_two_cards_sum_to_a_regular_tier(self, make_client, monkeypatch):
         self._mode(monkeypatch, "regular")
-        db = FakeDB()
         notifier = FakeNotifier()
         binance = FakeBinance(amounts={"g10": Decimal("10"), "g25": Decimal("25")})
-        payments = FakePayments(db=db, binance=binance, notifier=notifier)
+        payments = FakePayments(binance=binance, notifier=notifier)
         with make_client(payments) as client:
             r = client.post(self.URL, json={"redeem_codes": ["g10", "g25"]})
         assert r.status_code == 200
@@ -310,9 +331,9 @@ class TestMultiGiftCard:
         assert body["key"] == "ABCD-EFGH-IJKL-MNOP"
         assert binance.redeemed == ["g10", "g25"]
         # One row per code: the first carries the tier, the rest 0.
-        assert [(m[0], m[1], m[4]) for m in db.marked] == [
-            ("g10", "35", "REDEEM"),
-            ("g25", "0", "REDEEM"),
+        assert [(r[0], r[1], r[4], r[5]) for r in make_client.rows.all()] == [
+            ("g10", 35, "REDEEM", "completed"),
+            ("g25", 0, "REDEEM", "completed"),
         ]
         assert len(notifier.sent) == 1
 
@@ -353,46 +374,47 @@ class TestMultiGiftCard:
 
     def test_used_code_blocks_the_whole_payment_before_any_redeem(self, make_client):
         binance = FakeBinance(amount=Decimal("6"))
-        payments = FakePayments(db=FakeDB(verified={"b"}), binance=binance)
+        payments = FakePayments(binance=binance)
         with make_client(payments) as client:
+            make_client.rows.seed("b")
             r = client.post(self.URL, json={"redeem_codes": ["a", "b"]})
         assert r.status_code == 409
         assert binance.redeemed == []
 
     def test_short_total_records_unfulfilled_cards_and_alerts(self, make_client):
         # promo tiers start at 1; 0.5 is below the smallest tier.
-        db, notifier = FakeDB(), FakeNotifier()
+        notifier = FakeNotifier()
         binance = FakeBinance(amounts={"a": Decimal("0.3"), "b": Decimal("0.4")})
-        payments = FakePayments(db=db, binance=binance, notifier=notifier)
+        payments = FakePayments(binance=binance, notifier=notifier)
         with make_client(payments) as client:
             r = client.post(self.URL, json={"redeem_codes": ["a", "b"]})
         assert r.status_code == 400
         assert "redeemed" in r.json()["detail"]
-        assert {m[0] for m in db.marked} == {"a", "b"}
-        assert all(m[3] == "" and m[4] == "REDEEM_UNFULFILLED" for m in db.marked)
+        rows = make_client.rows.all()
+        assert {r[0] for r in rows} == {"a", "b"}
+        assert all(r[3] == "" and r[4] == "REDEEM_UNFULFILLED" and r[5] == "completed" for r in rows)
         assert len(notifier.sent) == 1 and "title" in notifier.sent[0]
 
     def test_second_card_failing_records_the_first(self, make_client):
-        db, notifier = FakeDB(), FakeNotifier()
+        notifier = FakeNotifier()
         binance = FakeBinance(
             amounts={"a": Decimal("10"), "b": PaymentVerificationError("bad code", 400)}
         )
-        payments = FakePayments(db=db, binance=binance, notifier=notifier)
+        payments = FakePayments(binance=binance, notifier=notifier)
         with make_client(payments) as client:
             r = client.post(self.URL, json={"redeem_codes": ["a", "b"]})
         assert r.status_code == 400
         assert "10" in r.json()["detail"]
-        assert [(m[0], m[4]) for m in db.marked] == [("a", "REDEEM_UNFULFILLED")]
+        assert [(r[0], r[4]) for r in make_client.rows.all()] == [("a", "REDEEM_UNFULFILLED")]
         assert len(notifier.sent) == 1
 
     def test_first_card_failing_consumes_nothing(self, make_client):
-        db = FakeDB()
         binance = FakeBinance(amounts={"a": PaymentVerificationError("bad code", 400)})
-        with make_client(FakePayments(db=db, binance=binance)) as client:
+        with make_client(FakePayments(binance=binance)) as client:
             r = client.post(self.URL, json={"redeem_codes": ["a", "b"]})
         assert r.status_code == 400
         assert "redeemed" not in r.json()["detail"]
-        assert db.marked == []
+        assert make_client.rows.all() == []
 
 
 class TestConversion:
@@ -402,57 +424,6 @@ class TestConversion:
             r = client.post("/api/website/payments/USDTtoLTC", json={"amount": "100"})
         assert r.status_code == 200
         assert Decimal(r.json()["ltc_amount"]) == Decimal("2")
-
-
-class TestWebsiteAdminAuth:
-    def _login(self, client):
-        response = client.post(
-            "/api/admin/auth/login", json={"password": "test-password"}
-        )
-        assert response.status_code == 200
-        # Every later request on this client carries the bearer token.
-        client.headers["Authorization"] = f"Bearer {response.json()['token']}"
-
-    def test_unauthenticated_request_is_401(self, make_client):
-        payments = FakePayments(db=FakeDB(rows=[{"reference_id": "a"}]))
-        with make_client(payments) as client:
-            r = client.get("/api/website/admin/verified_payments")
-        assert r.status_code == 401
-
-    def test_admin_session_allows(self, make_client):
-        payments = FakePayments(db=FakeDB(rows=[{"reference_id": "a"}]))
-        with make_client(payments) as client:
-            self._login(client)
-            r = client.get("/api/website/admin/verified_payments")
-        assert r.status_code == 200
-        assert r.json()["verified_payments"] == [{"reference_id": "a"}]
-
-    def test_session_authorizes_the_admin_guard(self, make_client):
-        """The bearer token returned at login is accepted by require_admin: the
-        check endpoint 401s while unauthenticated and 200s once it is sent."""
-        with make_client(FakePayments()) as client:
-            assert client.get("/api/admin/auth/check").status_code == 401
-            self._login(client)
-            assert client.get("/api/admin/auth/check").status_code == 200
-
-    def test_duplicate_manual_transaction_rejected(self, make_client):
-        db = FakeDB(rows=[{"transaction_id": "dup"}])
-        with make_client(FakePayments(db=db)) as client:
-            self._login(client)
-            r = client.post(
-                "/api/website/admin/verified_payments",
-                json={"transaction_id": "dup", "amount": 5, "coin": "USDT", "network": "TRX"},
-            )
-        assert r.status_code == 400
-
-    def test_non_usdt_manual_transaction_rejected(self, make_client):
-        with make_client(FakePayments()) as client:
-            self._login(client)
-            r = client.post(
-                "/api/website/admin/verified_payments",
-                json={"transaction_id": "t", "amount": 5, "coin": "LTC", "network": "LTC"},
-            )
-        assert r.status_code == 422
 
 
 class TestStats:

@@ -1,4 +1,4 @@
-"""GET /debug/binance — the outbound-connectivity probe.
+"""GET /api/admin/system/binance — the outbound-connectivity probe (admin only).
 
 The endpoint exists to answer one question on a freshly deployed host: does a
 request to Binance leave this machine and come back. It is only worth having if
@@ -11,7 +11,7 @@ import httpx
 import pytest
 
 
-def test_a_failure_is_reported_in_the_body_not_as_a_status(client):
+def test_a_failure_is_reported_in_the_body_not_as_a_status(admin_client):
     """The behaviour that makes the endpoint useful.
 
     conftest blocks real sockets, so this exercises exactly the production
@@ -20,7 +20,7 @@ def test_a_failure_is_reported_in_the_body_not_as_a_status(client):
     error"}` with a 500 — an operator would learn nothing, which is why the
     endpoint catches for itself.
     """
-    r = client.get("/debug/binance")
+    r = admin_client.get("/api/admin/system/binance")
 
     assert r.status_code == 200
     body = r.json()
@@ -30,21 +30,21 @@ def test_a_failure_is_reported_in_the_body_not_as_a_status(client):
     assert isinstance(body["elapsed_ms"], int)
 
 
-def test_a_reachable_host_reports_the_response(client, monkeypatch):
+def test_a_reachable_host_reports_the_response(admin_client, monkeypatch):
     async def fake_get(self, url, *args, **kwargs):
         assert url == "https://api.binance.com/api/v3/time"
         return httpx.Response(200, json={"serverTime": 1700000000000})
 
     monkeypatch.setattr(httpx.AsyncClient, "get", fake_get)
 
-    body = client.get("/debug/binance").json()
+    body = admin_client.get("/api/admin/system/binance").json()
 
     assert body["reachable"] is True
     assert body["status"] == 200
     assert "serverTime" in body["text"]
 
 
-def test_a_geo_block_is_visible_rather_than_swallowed(client, monkeypatch):
+def test_a_geo_block_is_visible_rather_than_swallowed(admin_client, monkeypatch):
     """451 is the response that actually shows up on a blocked cloud range.
 
     It is a *successful* HTTP exchange, so `reachable` is true and the status
@@ -56,21 +56,21 @@ def test_a_geo_block_is_visible_rather_than_swallowed(client, monkeypatch):
 
     monkeypatch.setattr(httpx.AsyncClient, "get", fake_get)
 
-    body = client.get("/debug/binance").json()
+    body = admin_client.get("/api/admin/system/binance").json()
 
     assert body["reachable"] is True
     assert body["status"] == 451
     assert "Restricted location" in body["text"]
 
 
-def test_a_large_error_page_is_truncated(client, monkeypatch):
+def test_a_large_error_page_is_truncated(admin_client, monkeypatch):
     """Edge blocks answer with a full HTML page; the probe must not echo it."""
     async def fake_get(self, url, *args, **kwargs):
         return httpx.Response(403, text="x" * 10_000)
 
     monkeypatch.setattr(httpx.AsyncClient, "get", fake_get)
 
-    assert len(client.get("/debug/binance").json()["text"]) == 500
+    assert len(admin_client.get("/api/admin/system/binance").json()["text"]) == 500
 
 
 @pytest.mark.parametrize(
@@ -81,14 +81,14 @@ def test_a_large_error_page_is_truncated(client, monkeypatch):
         (httpx.ReadTimeout("slow"), "ReadTimeout"),
     ],
 )
-def test_the_transport_failure_mode_is_named(client, monkeypatch, exc, name):
+def test_the_transport_failure_mode_is_named(admin_client, monkeypatch, exc, name):
     """The class name is the diagnosis, so it has to survive into the body."""
     async def fake_get(self, url, *args, **kwargs):
         raise exc
 
     monkeypatch.setattr(httpx.AsyncClient, "get", fake_get)
 
-    body = client.get("/debug/binance").json()
+    body = admin_client.get("/api/admin/system/binance").json()
     assert body["reachable"] is False
     assert body["error"] == name
     # httpx raises ConnectTimeout with an empty message, so a naive str(exc)
@@ -96,7 +96,7 @@ def test_the_transport_failure_mode_is_named(client, monkeypatch, exc, name):
     assert body["detail"]
 
 
-def test_the_probe_needs_no_credentials(client, monkeypatch):
+def test_the_probe_needs_no_credentials(admin_client, monkeypatch):
     """/api/v3/time is unsigned, which is why it can run on a broken host.
 
     conftest blanks BINANCE_API_KEY, so a probe that had drifted into using
@@ -110,4 +110,10 @@ def test_the_probe_needs_no_credentials(client, monkeypatch):
 
     monkeypatch.setattr(httpx.AsyncClient, "get", fake_get)
 
-    assert client.get("/debug/binance").json()["reachable"] is True
+    assert admin_client.get("/api/admin/system/binance").json()["reachable"] is True
+
+
+def test_the_probe_is_not_public(client):
+    """It reveals egress details of the host, so it sits behind admin login."""
+    assert client.get("/api/admin/system/binance").status_code == 401
+    assert client.get("/debug/binance").status_code == 404

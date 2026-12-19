@@ -1,0 +1,230 @@
+"""Migration and concurrency tests against a REAL Postgres.
+
+Skipped unless TEST_POSTGRES_URL is set (CI provides one; locally, point it at
+any throwaway server). SQLite cannot tell us whether the migration is safe on
+the live Supabase database or whether the unique constraint really arbitrates a
+race, so this is where those two claims are actually checked.
+
+The "production" fixture recreates verified_payments and discord_users with the
+exact shape reported by the live database (GENERATED ALWAYS identity, unnamed
+check constraint, key NOT NULL with no default), seeds rows, and migrates.
+"""
+from __future__ import annotations
+
+import asyncio
+import os
+import subprocess
+import sys
+import uuid
+from decimal import Decimal
+from pathlib import Path
+
+import asyncpg
+import pytest
+
+URL = os.environ.get("TEST_POSTGRES_URL", "")
+pytestmark = pytest.mark.skipif(not URL, reason="TEST_POSTGRES_URL not set")
+
+API_DIR = Path(__file__).resolve().parents[2]
+
+PROD_SHAPE = """
+CREATE TABLE verified_payments (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    reference_id text NOT NULL UNIQUE CHECK (length(TRIM(BOTH FROM reference_id)) > 0),
+    order_id text, transaction_id text,
+    amount numeric NOT NULL, coin text NOT NULL, network text,
+    key text NOT NULL,
+    verified_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE discord_users (
+    discord_id text PRIMARY KEY, paid boolean NOT NULL DEFAULT false,
+    paid_at timestamptz, created_at timestamptz NOT NULL DEFAULT now(), username text
+);
+INSERT INTO verified_payments (reference_id, transaction_id, amount, coin, network, key, verified_at) VALUES
+    ('tx-1', 'tx-1', 6, 'USDT', 'TRX', 'KEY-A', '2026-11-01T10:00:00Z'),
+    ('order-2', NULL, 25, 'USDT', 'BINANCE_PAY', 'KEY-B', '2026-11-02T10:00:00Z'),
+    ('gift-3', 'gift-3', 0, 'GIFT', 'REDEEM', 'KEY-B', '2026-11-03T10:00:00Z');
+INSERT INTO discord_users (discord_id, paid, username) VALUES ('111', true, 'alice'), ('222', false, 'bob');
+"""
+
+
+def _dsn(db: str) -> str:
+    base, _, _ = URL.rpartition("/")
+    return f"{base}/{db}"
+
+
+@pytest.fixture
+async def fresh_db():
+    """A new empty database, dropped afterwards."""
+    name = "hb_" + uuid.uuid4().hex[:10]
+    admin = await asyncpg.connect(URL)
+    await admin.execute(f'CREATE DATABASE "{name}"')
+    await admin.close()
+    yield name
+    admin = await asyncpg.connect(URL)
+    await admin.execute(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)')
+    await admin.close()
+
+
+async def _connect(db: str) -> asyncpg.Connection:
+    return await asyncpg.connect(_dsn(db))
+
+
+def _alembic(db: str, *args: str) -> subprocess.CompletedProcess:
+    env = {**os.environ, "DATABASE_URL": _dsn(db), "PAYMENTS_ENABLED": "false"}
+    return subprocess.run(
+        [sys.executable, "-m", "alembic", *args],
+        cwd=API_DIR, env=env, capture_output=True, text=True, timeout=120,
+    )
+
+
+async def _migrate(db: str, *args: str) -> None:
+    result = await asyncio.to_thread(_alembic, db, *(args or ("upgrade", "head")))
+    assert result.returncode == 0, result.stderr + result.stdout
+
+
+async def test_migrating_a_production_shaped_database_loses_nothing(fresh_db):
+    conn = await _connect(fresh_db)
+    await conn.execute(PROD_SHAPE)
+    before = await conn.fetch("SELECT id, reference_id, amount, coin, network, key, verified_at FROM verified_payments ORDER BY id")
+
+    await _migrate(fresh_db)
+
+    after = await conn.fetch("SELECT id, reference_id, amount, coin, network, key, verified_at FROM verified_payments ORDER BY id")
+    assert [tuple(r) for r in after] == [tuple(r) for r in before], "existing rows changed"
+
+    row = await conn.fetchrow("SELECT status, source, note, created_by, voided_at, void_reason FROM verified_payments WHERE reference_id='tx-1'")
+    assert (row["status"], row["source"]) == ("completed", "auto")
+    assert row["voided_at"] is None and row["void_reason"] is None
+
+    assert await conn.fetchval("SELECT count(*) FROM discord_users") == 2
+
+    # The columns an existing reader selects still work, unchanged.
+    assert await conn.fetchval("SELECT count(*) FROM verified_payments WHERE coin = 'USDT'") == 2
+    await conn.close()
+
+
+async def test_migration_is_idempotent_and_reversible(fresh_db):
+    conn = await _connect(fresh_db)
+    await conn.execute(PROD_SHAPE)
+    await _migrate(fresh_db)
+    await _migrate(fresh_db)  # already at head: a no-op, not an error
+
+    await _migrate(fresh_db, "downgrade", "base")
+    tables = {r["tablename"] for r in await conn.fetch("SELECT tablename FROM pg_tables WHERE schemaname='public'")}
+    assert {"admin_users", "admin_sessions", "auth_attempts", "audit_log"}.isdisjoint(tables)
+    # Payment data and the shared tables survive a downgrade.
+    assert await conn.fetchval("SELECT count(*) FROM verified_payments") == 3
+    await conn.close()
+
+
+async def test_a_clean_database_gets_the_whole_schema(fresh_db):
+    await _migrate(fresh_db)
+    conn = await _connect(fresh_db)
+    tables = {r["tablename"] for r in await conn.fetch("SELECT tablename FROM pg_tables WHERE schemaname='public'")}
+    assert {"verified_payments", "discord_users", "admin_users", "admin_sessions", "auth_attempts", "audit_log", "alembic_version"} <= tables
+    await conn.close()
+
+
+async def test_new_tables_are_locked_away_from_the_public_api_roles(fresh_db):
+    """Supabase serves `public` over PostgREST with the anon key. The new tables
+    hold password hashes and session tokens, so they must be unreachable."""
+    admin = await asyncpg.connect(URL)
+    for role in ("anon", "authenticated"):
+        exists = await admin.fetchval("SELECT 1 FROM pg_roles WHERE rolname=$1", role)
+        if not exists:
+            await admin.execute(f"CREATE ROLE {role} NOLOGIN")
+    await admin.close()
+
+    conn = await _connect(fresh_db)
+    await conn.execute("CREATE TABLE verified_payments (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, reference_id text NOT NULL UNIQUE, amount numeric NOT NULL, coin text NOT NULL, network text, key text NOT NULL, order_id text, transaction_id text, verified_at timestamptz NOT NULL DEFAULT now())")
+    await conn.execute("GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated")
+    await conn.execute("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated")
+    await _migrate(fresh_db)
+
+    for table in ("admin_users", "admin_sessions", "auth_attempts", "audit_log"):
+        assert await conn.fetchval("SELECT relrowsecurity FROM pg_class WHERE relname=$1", table) is True, table
+        for role in ("anon", "authenticated"):
+            assert await conn.fetchval("SELECT has_table_privilege($1, $2, 'SELECT')", role, table) is False, (role, table)
+    await conn.close()
+
+
+async def test_the_audit_log_is_append_only(fresh_db):
+    await _migrate(fresh_db)
+    conn = await _connect(fresh_db)
+    await conn.execute("INSERT INTO audit_log (action) VALUES ('x')")
+    with pytest.raises(asyncpg.RaiseError, match="append-only"):
+        await conn.execute("UPDATE audit_log SET action='y'")
+    with pytest.raises(asyncpg.RaiseError, match="append-only"):
+        await conn.execute("DELETE FROM audit_log")
+    assert await conn.fetchval("SELECT count(*) FROM audit_log") == 1
+    await conn.close()
+
+
+async def test_the_unique_constraint_arbitrates_a_real_race(fresh_db, monkeypatch):
+    """20 concurrent claims of one reference over real connections: one winner."""
+    from app.core.config import get_settings
+    from app.db.session import create_engine, create_sessionmaker
+    from app.modules.payments import repo
+
+    await _migrate(fresh_db)
+    monkeypatch.setenv("DATABASE_URL", _dsn(fresh_db))
+    get_settings.cache_clear()
+    engine = create_engine(get_settings())
+    sm = create_sessionmaker(engine)
+
+    claim = repo.Claim("tx-race", Decimal(6), "USDT", "TRX", transaction_id="tx-race")
+    results = await asyncio.gather(*(repo.claim(sm, [claim]) for _ in range(20)))
+    assert results.count(True) == 1 and results.count(False) == 19
+
+    # Claiming then releasing frees it; completing it does not.
+    await repo.release(sm, ["tx-race"])
+    assert await repo.exists(sm, "tx-race") is False
+    assert await repo.claim(sm, [claim]) is True
+    await repo.finalize(sm, ["tx-race"], "LICENSE")
+    await repo.release(sm, ["tx-race"])  # must not free a completed payment
+    assert await repo.exists(sm, "tx-race") is True
+
+    await engine.dispose()
+    get_settings.cache_clear()
+
+
+async def test_the_app_boots_and_serves_admin_login_on_postgres(fresh_db, monkeypatch):
+    """End to end on the real driver (asyncpg): migrate, create an admin, log in,
+    add and remove a transaction."""
+    from fastapi.testclient import TestClient
+
+    from app.core.config import get_settings
+    from app.db.session import create_engine, create_sessionmaker
+    from app.main import create_app
+    from app.modules.auth import service
+
+    await _migrate(fresh_db)
+    monkeypatch.setenv("DATABASE_URL", _dsn(fresh_db))
+    monkeypatch.setenv("RATE_LIMIT_ENABLED", "false")
+    monkeypatch.setenv("CORS_ORIGINS", "http://localhost:3000")
+    get_settings.cache_clear()
+
+    engine = create_engine(get_settings())
+    async with create_sessionmaker(engine)() as db:
+        await service.create_admin(db, "pg@example.com", "correct horse battery staple")
+    await engine.dispose()
+
+    def drive():
+        with TestClient(create_app()) as c:
+            r = c.post("/api/admin/auth/login", json={"email": "pg@example.com", "password": "correct horse battery staple"})
+            assert r.status_code == 200, r.text
+            h = {"X-CSRF-Token": r.json()["csrf_token"]}
+            created = c.post("/api/admin/transactions", headers=h, json={"reference_id": "pg-1", "amount": "6", "network": "TRX"})
+            assert created.status_code == 201, created.text
+            tid = created.json()["id"]
+            assert c.post("/api/admin/transactions", headers=h, json={"reference_id": "pg-1", "amount": "6", "network": "TRX"}).status_code == 409
+            assert c.post(f"/api/admin/transactions/{tid}/void", headers=h, json={"reason": "postgres check"}).status_code == 200
+            assert c.get("/api/admin/transactions").json()["total"] == 0
+            assert c.get("/api/admin/overview").status_code == 200
+            assert c.get("/api/admin/transactions/export.csv").status_code == 200
+            actions = [i["action"] for i in c.get("/api/admin/audit").json()["items"]]
+            assert {"auth.login", "transaction.manual_add", "transaction.void"} <= set(actions)
+
+    await asyncio.to_thread(drive)
+    get_settings.cache_clear()

@@ -1,15 +1,11 @@
 """Per-client sliding-window rate limiting.
 
-Carried over from the gateway's inline middleware, with three changes:
+Carried over from the gateway's inline middleware, with these changes:
 
 * Buckets are swept. The original dict grew one entry per (client, bucket)
   forever, on public endpoints — an unbounded leak.
-* Clients carrying an X-API-Key are keyed on the key, not the IP, for callers
-  that reach this service server-to-server: every end user behind one would
-  otherwise share a source address, letting a single caller exhaust the bucket
-  for everyone.
-* The operator admin paths are exempt rather than falling into the shared
-  public bucket.
+* The signed-in admin paths are exempt rather than falling into the shared
+  public bucket; the admin login is the exception and is limited explicitly.
 
 Paths come from app.core.routes, which knows both the canonical prefix and the
 legacy alias for every router. One row per logical route expands to both.
@@ -19,30 +15,24 @@ one of several reasons the app runs with a single worker.
 """
 from __future__ import annotations
 
-import hashlib
 import threading
 import time
 from collections import deque
-from typing import Deque
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
 from app.core.config import Settings
-from app.core.routes import M_GATEWAY, M_SITE, M_SYSTEM, WEBSITE
+from app.core.net import client_ip
+from app.core.routes import ADMIN, M_GATEWAY, M_SITE, M_SYSTEM
 
-# Never counted: preflight, the operator admin surface (an operator working
-# through verified payments would lock themselves out of a 60/min shared bucket)
-# and the docs.
-#
-# Three prefixes: the operator endpoints at their canonical path and their
-# legacy alias, plus /api/admin where the cookie-authenticated login lives.
-EXEMPT_PREFIXES = (
-    WEBSITE + "/admin",
-    "/api/v1/admin",
-    "/api/admin",
-)
+# Never counted: preflight, the docs, and the signed-in admin surface (an
+# operator paging through transactions would lock themselves out of a 60/min
+# shared bucket). The admin LOGIN is the exception: it has an explicit row in
+# build_route_limits, checked before these exemptions, because an unauthenticated
+# endpoint that runs argon2 must not be free to hammer.
+EXEMPT_PREFIXES = (ADMIN,)
 EXEMPT_PATHS = ("/openapi.json", "/docs", "/redoc", "/docs/oauth2-redirect", "/favicon.ico")
 
 SWEEP_INTERVAL_SECONDS = 300.0
@@ -51,7 +41,7 @@ SWEEP_INTERVAL_SECONDS = 300.0
 class SlidingWindowLimiter:
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._buckets: dict[tuple[str, str], Deque[float]] = {}
+        self._buckets: dict[tuple[str, str], deque[float]] = {}
         self._last_sweep = time.monotonic()
 
     def check(self, identity: str, bucket: str, limit: int, window: int) -> int | None:
@@ -119,26 +109,23 @@ def build_route_limits(settings: Settings) -> dict[tuple[str, str], tuple[str, i
         for mount, method, suffix, bucket, max_requests, window in rows
         for path in mount.paths(suffix)
     }
+    limits[("POST", ADMIN + "/auth/login")] = (
+        "admin_login", s.admin_login_rl_max_requests, s.admin_login_rl_window_seconds,
+    )
     # In no group and not aliased.
     limits[("GET", "/")] = ("root", s.root_rl_max_requests, s.root_rl_window_seconds)
     return limits
 
 
 def client_identity(request: Request) -> str:
-    """Bucket key for a request.
+    """Bucket key for a request: the caller's address.
 
-    X-Forwarded-For is trusted unconditionally, which assumes a reverse proxy
-    that overwrites it. Exposed directly, the header is trivially spoofable to
-    defeat limiting entirely.
+    Deliberately NOT keyed on any caller-supplied header such as X-API-Key: a
+    client that picks its own bucket key can rotate it per request and never be
+    limited. (An earlier version did this for the support bot's server-to-server
+    calls; that bot no longer lives here.)
     """
-    api_key = request.headers.get("x-api-key")
-    if api_key:
-        return "k:" + hashlib.sha256(api_key.encode()).hexdigest()[:16]
-
-    xff = request.headers.get("x-forwarded-for")
-    if xff:
-        return "ip:" + xff.split(",")[0].strip()
-    return "ip:" + (request.client.host if request.client else "unknown")
+    return "ip:" + client_ip(request)
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
@@ -156,12 +143,12 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         if request.method == "OPTIONS":
             return await call_next(request)
-        if path in EXEMPT_PATHS or path.startswith(EXEMPT_PREFIXES):
+        limit = self._route_limits.get((request.method, path))
+        if limit is None and (path in EXEMPT_PATHS or path.startswith(EXEMPT_PREFIXES)):
             return await call_next(request)
 
         identity = client_identity(request)
 
-        limit = self._route_limits.get((request.method, path))
         if limit is not None:
             bucket, max_requests, window = limit
         else:

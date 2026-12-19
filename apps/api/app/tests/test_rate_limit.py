@@ -3,7 +3,7 @@
 The limiter is off for the rest of the suite, so it is exercised explicitly
 here. The 429 body shape is load-bearing — the site's JS reads these keys —
 and the exemptions are what keep an operator from locking themselves out of
-the admin API.
+the admin API (while keeping the login itself limited).
 """
 from __future__ import annotations
 
@@ -53,15 +53,12 @@ class TestLimiter:
 
 
 class TestIdentity:
-    def test_api_key_beats_ip(self):
-        """Channel adapters share a source IP; keying on it would let one
-        adapter exhaust the bucket for every user behind it."""
+    def test_a_caller_chosen_header_cannot_pick_the_bucket(self):
+        """Keying on a caller-supplied header lets a client rotate it per request
+        and never be limited. The bucket is the address, whatever else is sent."""
         a = client_identity(FakeRequest({"x-api-key": "key-1"}))
         b = client_identity(FakeRequest({"x-api-key": "key-2"}))
-        assert a != b
-        assert a.startswith("k:")
-        # The raw key must not appear in the bucket key.
-        assert "key-1" not in a
+        assert a == b == "ip:1.2.3.4"
 
     def test_falls_back_to_forwarded_for_then_peer(self):
         assert client_identity(FakeRequest({"x-forwarded-for": "9.9.9.9, 10.0.0.1"})) == "ip:9.9.9.9"
@@ -94,17 +91,13 @@ class TestRouteLimits:
         limits = build_route_limits(Settings(_env_file=None))
         assert limits[(method, new)] == limits[(method, legacy)]
 
-    def test_admin_surfaces_are_exempt_under_every_prefix(self):
-        """The operator surface must not be throttled: an admin polling verified
-        payments would otherwise lock themselves out of the shared bucket. Every
-        path it answers on — canonical, legacy alias, and the login endpoint — is
-        exempt."""
-        for prefix in (
-            "/api/admin/auth/check",
-            "/api/website/admin/verified_payments",
-            "/api/v1/admin/verified_payments",
-        ):
-            assert prefix.startswith(EXEMPT_PREFIXES), prefix
+    def test_signed_in_admin_surface_is_exempt_but_login_is_limited(self):
+        """An operator paging through transactions must not lock themselves out of
+        the shared bucket, but the unauthenticated login (which runs argon2) must
+        have its own explicit limit."""
+        assert "/api/admin/transactions".startswith(EXEMPT_PREFIXES)
+        limits = build_route_limits(Settings(_env_file=None))
+        assert limits[("POST", "/api/admin/auth/login")] == ("admin_login", 10, 60)
 
 
 @pytest.fixture
@@ -134,7 +127,7 @@ class TestMiddleware:
         instead of surfacing the 429."""
         for _ in range(4):
             r = limited_client.get(
-                "/api/v1/health", headers={"Origin": "http://localhost:5173"}
+                "/api/v1/health", headers={"Origin": "http://localhost:3000"}
             )
         assert r.status_code == 429
         assert "access-control-allow-origin" in {k.lower() for k in r.headers}
@@ -142,8 +135,19 @@ class TestMiddleware:
     def test_admin_api_is_exempt(self, limited_client):
         """An admin poll must not consume an operator's allowance."""
         for _ in range(10):
-            r = limited_client.get("/api/admin/auth/check")
-        assert r.status_code != 429
+            r = limited_client.get("/api/admin/auth/me")
+        assert r.status_code == 200
+
+    def test_admin_login_is_limited(self, app_env, monkeypatch):
+        monkeypatch.setenv("RATE_LIMIT_ENABLED", "true")
+        monkeypatch.setenv("ADMIN_LOGIN_RL_MAX_REQUESTS", "3")
+        with TestClient(create_app()) as c:
+            codes = [
+                c.post("/api/admin/auth/login", json={"email": "a@b.co", "password": "x"}).status_code
+                for _ in range(5)
+            ]
+        assert codes[:3] == [401, 401, 401]
+        assert codes[3:] == [429, 429]
 
     def test_docs_are_exempt(self, limited_client):
         for _ in range(10):

@@ -3,22 +3,24 @@ services:
     build: .
     ports:
       - "8000:8000"
-    # Compose parses this file itself, with stricter rules than python-dotenv:
-    # a key with trailing whitespace before `=` becomes unreadable rather than
-    # being trimmed. Keep .env free of it.
+    # Compose parses this file itself with stricter rules than python-dotenv:
+    # a key with whitespace before `=` becomes unreadable. Keep .env clean.
     env_file:
       - .env
-    volumes:
-      # Persists both the Chroma KB and admin.db (conversations, analytics,
-      # and the versioned bot config) across restarts.
-      - ./data:/app/data
     restart: unless-stopped
-    depends_on:
-      - redis
 
-  # Optional — only used when SESSION_BACKEND=redis.
-  redis:
-    image: redis:7-alpine
+  # Local Postgres for development: `docker compose --profile dev up db`, then
+  # DATABASE_URL=postgresql://postgres:postgres@localhost:5432/harvestbot
+  db:
+    profiles: ["dev"]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: harvestbot
     ports:
-      - "6379:6379"
-    restart: unless-stopped
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

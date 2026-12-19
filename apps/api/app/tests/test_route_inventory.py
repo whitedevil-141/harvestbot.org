@@ -26,8 +26,6 @@ ALL_MOUNTS = (M_SITE, M_GATEWAY, M_SYSTEM)
 LEGACY_ROUTES = {
     ("GET", "/api/auth/discord/callback"),
     ("GET", "/api/auth/discord/login"),
-    ("GET", "/api/v1/admin/verified_payments"),
-    ("POST", "/api/v1/admin/verified_payments"),
     ("GET", "/api/v1/health"),
     ("GET", "/api/v1/stats"),
     ("GET", "/api/v1/vars/resources"),
@@ -43,28 +41,53 @@ WEBSITE_ROUTES = {
     ("POST", "/api/website/payments/verify"),
     ("GET", "/api/website/stats"),
     ("GET", "/api/website/vars/resources"),
-    ("GET", "/api/website/admin/verified_payments"),
-    ("POST", "/api/website/admin/verified_payments"),
     ("GET", "/api/website/auth/discord/callback"),
     ("GET", "/api/website/auth/discord/login"),
     ("POST", "/api/website/payment/webhook"),
 }
 
-# Registered directly on the app rather than through a product router, so these
-# have no legacy alias and need no canonical twin.
+# Registered directly on the app rather than through a public router, so these
+# have no legacy alias and need no canonical twin. Everything under /api/admin is
+# new in this version, session-authenticated, and has no legacy path.
 SHARED_ROUTES = {
     ("GET", "/api/health"),
     ("GET", "/"),
-    # Outbound-connectivity probe.
-    ("GET", "/debug/binance"),
-    # Cookie-authenticated operator login.
-    ("GET", "/api/admin/auth/check"),
-    ("POST", "/api/admin/auth/login"),
-    ("POST", "/api/admin/auth/logout"),
-    ("GET", "/api/admin/auth/me"),
 }
 
-NEW_ROUTES = WEBSITE_ROUTES | SHARED_ROUTES
+ADMIN_ROUTES = {
+    ("POST", "/api/admin/auth/login"),
+    ("POST", "/api/admin/auth/logout"),
+    ("POST", "/api/admin/auth/logout-all"),
+    ("GET", "/api/admin/auth/me"),
+    ("POST", "/api/admin/auth/change-password"),
+    ("GET", "/api/admin/auth/sessions"),
+    ("DELETE", "/api/admin/auth/sessions/{session_id}"),
+    ("POST", "/api/admin/auth/totp/setup"),
+    ("POST", "/api/admin/auth/totp/enable"),
+    ("POST", "/api/admin/auth/totp/disable"),
+    ("GET", "/api/admin/transactions"),
+    ("POST", "/api/admin/transactions"),
+    ("GET", "/api/admin/transactions/export.csv"),
+    ("GET", "/api/admin/transactions/{tx_id}"),
+    ("POST", "/api/admin/transactions/{tx_id}/void"),
+    ("POST", "/api/admin/transactions/{tx_id}/restore"),
+    ("GET", "/api/admin/overview"),
+    ("GET", "/api/admin/audit"),
+    ("GET", "/api/admin/system/binance"),
+}
+
+# Retired with the old admin model: the X-App-Secret-era endpoints and the
+# unauthenticated debug probe. They must not come back by accident.
+RETIRED_ROUTES = {
+    ("GET", "/api/website/admin/verified_payments"),
+    ("POST", "/api/website/admin/verified_payments"),
+    ("GET", "/api/v1/admin/verified_payments"),
+    ("POST", "/api/v1/admin/verified_payments"),
+    ("GET", "/debug/binance"),
+    ("GET", "/api/admin/auth/check"),
+}
+
+NEW_ROUTES = WEBSITE_ROUTES | SHARED_ROUTES | ADMIN_ROUTES
 
 
 def _all_routes(app) -> set[tuple[str, str, bool]]:
@@ -122,7 +145,7 @@ def test_the_flattener_works(app, routes):
     Without this, a FastAPI upgrade that renames or reshapes
     iter_route_contexts turns the rest of this module into a vacuous pass.
     """
-    assert len(routes) >= 26
+    assert len(routes) >= 30
     assert ("GET", "/api/v1/health") in routes
 
 
@@ -164,6 +187,11 @@ def test_the_versioned_prefix_is_gone_from_the_spec(documented):
     assert not survivors, f"/api/v1 is still advertised: {survivors}"
 
 
+@pytest.mark.parametrize("method,path", sorted(RETIRED_ROUTES))
+def test_retired_route_is_gone(routes, method, path):
+    assert (method, path) not in routes, f"{method} {path} is served again"
+
+
 def test_every_legacy_route_has_a_canonical_twin():
     """Structural check on the alias layer, derived rather than hand-listed.
 
@@ -188,8 +216,8 @@ def test_every_legacy_route_has_a_canonical_twin():
 
 
 def test_counts(app, documented):
-    """Documents the shape: 16 canonical routes, 10 hidden legacy aliases."""
-    assert len(documented) == len(NEW_ROUTES) == 16
+    """Documents the shape: the canonical surface plus the hidden legacy aliases."""
+    assert len(documented) == len(NEW_ROUTES)
 
     hidden = {(m, p) for m, p, shown in _all_routes(app) if not shown}
-    assert len(hidden) == 10 == len(LEGACY_ROUTES)
+    assert len(hidden) == len(LEGACY_ROUTES) == 8

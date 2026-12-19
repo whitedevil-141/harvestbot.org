@@ -1,9 +1,9 @@
 """Application configuration.
 
-All settings are environment-driven so the same image runs unchanged across
-dev / staging / prod. Every field defaults to a blank/no-op value so that
-constructing `Settings()` never raises — validation of what a live deployment
-actually needs happens in the lifespan, where it can distinguish dev from prod.
+Everything is environment-driven so one image runs unchanged across dev,
+staging and prod. Every field has a blank/no-op default so `Settings()` never
+raises; what a live deployment actually needs is validated in the lifespan
+(see `config_problems`), where dev and prod can be told apart.
 """
 from __future__ import annotations
 
@@ -13,7 +13,9 @@ from typing import Literal
 from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-_DEFAULT_ADMIN_COOKIE_SAMESITE = "lax"
+
+def _blank_to_none(v: object) -> object:
+    return None if isinstance(v, str) and not v.strip() else v
 
 
 class Settings(BaseSettings):
@@ -21,121 +23,65 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
-        # Several payment fields were renamed on the way in and carry a
-        # validation_alias. Without this, such a field accepts ONLY the alias,
-        # so `Settings(binance_api_key=...)` — how every test builds one —
-        # would raise instead of populating it.
+        # Some fields carry a validation_alias for a legacy env name; without
+        # this they would accept ONLY the alias and `Settings(field=...)` (how
+        # the tests build one) would raise.
         populate_by_name=True,
     )
 
     # ---- App ---------------------------------------------------------------
-    app_name: str = "Binance Payment Gateway"
+    app_name: str = "HarvestBot API"
     environment: Literal["dev", "staging", "prod"] = "dev"
     log_level: str = "INFO"
-    debug: bool = False
 
-    # ---- Security / CORS ---------------------------------------------------
-    # Not "*": the gateway serves a browser frontend and the admin session
-    # cookie, and a wildcard origin cannot carry credentials. See
-    # _configure_cors in app/main.py.
-    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,https://harvestbot.org"
+    # ---- Database ----------------------------------------------------------
+    # Postgres (Supabase) in deployment, e.g.
+    #   postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
+    # `postgresql://` is rewritten to the asyncpg driver; sqlite+aiosqlite:// is
+    # accepted for local dev and the test suite.
+    database_url: str = ""
+    db_pool_size: int = 5
+    db_max_overflow: int = 5
 
-    # ---- Admin API ---------------------------------------------------------
-    # Cookie-authenticated operator surface (verified payments, ops actions).
-    # Set ADMIN_PASSWORD_HASH in production; ADMIN_PASSWORD is a dev shortcut.
-    # If neither is set the admin API refuses every login (fail closed).
-    admin_password: str = ""
-    admin_password_hash: str = ""
-    # Signs the session cookie. Blank -> a random per-process value, which
-    # logs everyone out on restart. Set it explicitly for a stable session.
-    admin_session_secret: str = ""
-    admin_session_ttl_seconds: int = 60 * 60 * 12
-    # Admin session cookie controls. Defaults keep the cookie on the same site
-    # (Lax, no Secure flag in dev). For a cross-origin admin UI served from a
-    # different domain, set ADMIN_COOKIE_SAMESITE=none and ADMIN_COOKIE_SECURE=true
-    # over HTTPS. SameSite=None requires Secure=True or the browser will reject it.
-    admin_cookie_samesite: str = _DEFAULT_ADMIN_COOKIE_SAMESITE
-    admin_cookie_secure: bool | None = None
-    # Cookie Domain attribute. Blank (default) means host-only: the cookie is
-    # bound to the exact host that set it. Set it to a registrable domain with a
-    # leading dot (e.g. `.harvestbot.org`) when one login must be honoured across
-    # sibling subdomains — here so the login this gateway mints at
-    # api.harvestbot.org is also sent to the split-out chatbot at
-    # chatbot.harvestbot.org. Leave blank for single-host deployments.
-    admin_cookie_domain: str = ""
-    # Admin frontend dev server origin, added to CORS so `npm run dev` can
-    # reach the API. This service serves no frontend itself.
-    dashboard_origin: str = "http://localhost:5173"
+    # ---- Browser access ----------------------------------------------------
+    # Explicit origins only: the admin session is a credentialed cookie, which
+    # a wildcard origin cannot carry. These are also the origins an admin
+    # state-changing request may come from (see modules/auth/deps.py).
+    cors_origins: str = (
+        "http://localhost:3000,http://127.0.0.1:3000,"
+        "https://harvestbot.org,https://www.harvestbot.org"
+    )
+
+    # ---- Admin sessions ----------------------------------------------------
+    # Opaque tokens stored hashed server-side. Sliding idle timeout, hard
+    # absolute cap.
+    session_idle_seconds: int = 60 * 60 * 12
+    session_absolute_seconds: int = 60 * 60 * 24 * 7
+    session_cookie_name: str = "hb_session"
+    # Blank = host-only cookie (dev). In prod set `.harvestbot.org` so the
+    # cookie minted by api.harvestbot.org is same-site for harvestbot.org.
+    session_cookie_domain: str = ""
+    # Tri-state: blank auto-detects (Secure in prod, off elsewhere).
+    session_cookie_secure: bool | None = None
+    totp_issuer: str = "HarvestBot"
+
+    # Login throttling (persisted, so it survives restarts and replicas).
+    login_window_seconds: int = 15 * 60
+    login_max_failures_per_identity: int = 5   # per (ip, email)
+    login_max_failures_per_ip: int = 20        # per ip, any email
 
     # ---- Payments ----------------------------------------------------------
-    # Every field below defaults to a blank/no-op value so that constructing
-    # Settings() never raises. The gateway used to fail at import time on
-    # missing credentials, which made the app unimportable — and the test
-    # suite unrunnable — on any machine without production secrets. Validation
-    # now happens in the lifespan, where it can distinguish dev from prod.
-    #
-    # Tri-state: None auto-detects from the credentials, an explicit false
-    # runs the API with the payment routes returning 503 (what tests use).
+    # None auto-detects from credentials; an explicit false makes the payment
+    # routes answer 503 (what the test suite uses).
     payments_enabled: bool | None = None
-
-    @field_validator("payments_enabled", mode="before")
-    @classmethod
-    def _blank_means_auto(cls, v: object) -> object:
-        """Treat `PAYMENTS_ENABLED=` as unset.
-
-        Leaving a var blank is the obvious way to express "no opinion", but
-        pydantic reads '' as a malformed bool and refuses to build Settings at
-        all — taking the whole app down over an empty line in .env.
-        """
-        return None if isinstance(v, str) and not v.strip() else v
-
-    # Which price list is accepted: "promo", "regular", or "both". See
-    # app/services/payments/plans.py.
     pricing_mode: Literal["promo", "regular", "both"] = "promo"
 
-    @field_validator("pricing_mode", mode="before")
-    @classmethod
-    def _normalize_pricing_mode(cls, v: object) -> object:
-        """Case-insensitive; blank falls back to the default."""
-        if not isinstance(v, str):
-            return v
-        normalized = v.strip().lower()
-        return normalized or "promo"
-
-    @field_validator("admin_cookie_samesite", mode="before")
-    @classmethod
-    def _normalize_samesite(cls, v: object) -> object:
-        """Env vars are often uppercase; normalize and validate values.
-
-        An empty value falls back to the default.
-        """
-        if not isinstance(v, str):
-            return v
-        normalized = v.strip().lower()
-        if not normalized:
-            return _DEFAULT_ADMIN_COOKIE_SAMESITE
-        allowed = {"lax", "strict", "none"}
-        if normalized not in allowed:
-            raise ValueError(f"ADMIN_COOKIE_SAMESITE must be one of {allowed}")
-        return normalized
-
-    @field_validator("admin_cookie_secure", mode="before")
-    @classmethod
-    def _blank_cookie_secure_means_auto(cls, v: object) -> object:
-        """Treat `ADMIN_COOKIE_SECURE=` as unset so it defaults by environment."""
-        return None if isinstance(v, str) and not v.strip() else v
-
-    # Renamed from API_KEY / API_SECRET. The old name sat one character from
-    # `api_keys` above, where a typo in either direction silently produces a
-    # working-but-wrong config.
     binance_api_key: str = Field(
         "", validation_alias=AliasChoices("BINANCE_API_KEY", "API_KEY")
     )
     binance_api_secret: str = Field(
         "", validation_alias=AliasChoices("BINANCE_API_SECRET", "API_SECRET")
     )
-
-    # Was hardcoded in payment_service.py. Billable, and in git history.
     cmc_api_key: str = ""
     cmc_price_ttl_seconds: int = 86400
 
@@ -149,10 +95,7 @@ class Settings(BaseSettings):
     keyauth_stale_max_seconds: int = 600
     keyauth_refresh_timeout_seconds: float = 6.0
 
-    supabase_url: str = ""
-    supabase_key: str = ""  # service role, backend only
-
-    # Was hardcoded at main.py:44 and compared with `!=`.
+    # Shared secret for the machine-to-machine /vars/resources route.
     payment_app_secret: str = Field(
         "", validation_alias=AliasChoices("PAYMENT_APP_SECRET", "APP_SECRET")
     )
@@ -177,9 +120,7 @@ class Settings(BaseSettings):
     verify_timeout_seconds: float = 25.0
     verify_concurrency_limit: int = 20
 
-    # ---- Rate limiting -----------------------------------------------------
-    # Env names are kept byte-identical to the gateway's previous os.getenv
-    # calls so no operator-visible tuning changes.
+    # ---- Rate limiting (names kept stable for operators) -------------------
     rate_limit_enabled: bool = True
     rate_limit_window_seconds: int = 60
     rate_limit_max_requests: int = 60
@@ -201,33 +142,48 @@ class Settings(BaseSettings):
     health_rl_max_requests: int = 120
     root_rl_window_seconds: int = 60
     root_rl_max_requests: int = 120
+    admin_login_rl_window_seconds: int = 60
+    admin_login_rl_max_requests: int = 10
 
+    # ---- validators --------------------------------------------------------
+    @field_validator("payments_enabled", "session_cookie_secure", mode="before")
+    @classmethod
+    def _blank_means_auto(cls, v: object) -> object:
+        """`PAYMENTS_ENABLED=` (blank) means "no opinion", not a malformed bool."""
+        return _blank_to_none(v)
+
+    @field_validator("pricing_mode", mode="before")
+    @classmethod
+    def _normalize_pricing_mode(cls, v: object) -> object:
+        if not isinstance(v, str):
+            return v
+        return v.strip().lower() or "promo"
+
+    # ---- derived -----------------------------------------------------------
     @property
     def cors_origin_list(self) -> list[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
 
     @property
-    def admin_auth_configured(self) -> bool:
-        return bool(self.admin_password_hash or self.admin_password)
-
-    @property
-    def admin_cookie_secure_value(self) -> bool:
-        """True when the admin session cookie should carry the Secure flag.
-
-        Explicit ADMIN_COOKIE_SECURE overrides the environment-based default.
-        """
-        if self.admin_cookie_secure is not None:
-            return self.admin_cookie_secure
+    def cookie_secure(self) -> bool:
+        if self.session_cookie_secure is not None:
+            return self.session_cookie_secure
         return self.environment == "prod"
 
     @property
+    def async_database_url(self) -> str:
+        """The configured URL with an async driver."""
+        url = self.database_url.strip()
+        if url.startswith("postgres://"):
+            url = "postgresql://" + url[len("postgres://"):]
+        if url.startswith("postgresql://"):
+            url = "postgresql+asyncpg://" + url[len("postgresql://"):]
+        return url
+
+    @property
     def payments_configured(self) -> bool:
-        """Whether the credentials a payment flow cannot run without are set."""
         return bool(
-            self.binance_api_key
-            and self.binance_api_secret
-            and self.supabase_url
-            and self.supabase_key
+            self.binance_api_key and self.binance_api_secret and self.database_url
         )
 
     @property
@@ -236,31 +192,30 @@ class Settings(BaseSettings):
             return self.payments_configured
         return self.payments_enabled
 
-    def payment_config_problems(self) -> list[str]:
-        """Report configuration gaps without raising.
-
-        Returns human-readable problems; the caller decides severity. The
-        gateway previously raised RuntimeError at import for the first four of
-        these, which is the right behaviour in prod and the wrong one
-        everywhere else.
-        """
+    def config_problems(self) -> list[str]:
+        """Configuration gaps, as human-readable strings. Never raises."""
         problems: list[str] = []
-        if not self.binance_api_key or not self.binance_api_secret:
-            problems.append("BINANCE_API_KEY / BINANCE_API_SECRET missing")
-        if not self.supabase_url or not self.supabase_key:
-            problems.append("SUPABASE_URL / SUPABASE_KEY missing")
-        if not self.keyauth_api_url or not self.keyauth_seller_key:
+        if not self.database_url:
+            problems.append("DATABASE_URL missing: admin login and payments cannot run")
+        if self.environment == "prod" and not self.session_cookie_domain:
             problems.append(
-                "KEYAUTH_API_URL / KEYAUTH_SELLER_KEY missing: license "
-                "generation and the stats endpoint will fail"
+                "SESSION_COOKIE_DOMAIN blank in prod: the admin cookie will be "
+                "host-only on the API host (use .harvestbot.org)"
             )
+        if self.payments_active:
+            if not self.binance_api_key or not self.binance_api_secret:
+                problems.append("BINANCE_API_KEY / BINANCE_API_SECRET missing")
+            if not self.keyauth_api_url or not self.keyauth_seller_key:
+                problems.append(
+                    "KEYAUTH_API_URL / KEYAUTH_SELLER_KEY missing: license "
+                    "generation and the stats endpoint will fail"
+                )
+            if not self.cmc_api_key:
+                problems.append("CMC_API_KEY missing: USD->LTC quoting will fail")
         if not self.payment_app_secret:
             problems.append(
-                "PAYMENT_APP_SECRET is blank: the legacy admin endpoints will "
-                "reject every request (fail closed)"
+                "PAYMENT_APP_SECRET blank: /vars/resources will reject every request"
             )
-        if not self.cmc_api_key:
-            problems.append("CMC_API_KEY missing: USD->LTC quoting will fail")
         return problems
 
 

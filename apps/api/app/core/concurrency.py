@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Callable
+from typing import Any
 
 # Every payment operation (Supabase, Binance, KeyAuth, IMAP) is blocking and
 # reaches the event loop through a thread. asyncio's default executor caps at
