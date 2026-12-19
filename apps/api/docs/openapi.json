@@ -510,6 +510,215 @@
         "title": "OverviewTotals",
         "type": "object"
       },
+      "PlanPriceOut": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "on_sale": {
+            "title": "On Sale",
+            "type": "boolean"
+          },
+          "original_price": {
+            "title": "Original Price",
+            "type": "integer"
+          },
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "days",
+          "price",
+          "original_price",
+          "on_sale"
+        ],
+        "title": "PlanPriceOut",
+        "type": "object"
+      },
+      "PricingIn": {
+        "properties": {
+          "mode": {
+            "enum": [
+              "promo",
+              "regular",
+              "both"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "PricingIn",
+        "type": "object"
+      },
+      "PricingModeOption": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "promo",
+              "regular",
+              "both"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "prices": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Prices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mode",
+          "label",
+          "description",
+          "prices"
+        ],
+        "title": "PricingModeOption",
+        "type": "object"
+      },
+      "PricingOut": {
+        "properties": {
+          "env_default": {
+            "enum": [
+              "promo",
+              "regular",
+              "both"
+            ],
+            "title": "Env Default",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "promo",
+              "regular",
+              "both"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/PricingModeOption"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanPriceOut"
+            },
+            "title": "Plans",
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "dashboard",
+              "environment"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "required": [
+          "mode",
+          "source",
+          "env_default",
+          "updated_at",
+          "updated_by",
+          "plans",
+          "options"
+        ],
+        "title": "PricingOut",
+        "type": "object"
+      },
+      "PublicPricingOut": {
+        "description": "What the storefront needs to show prices that match what is accepted.",
+        "properties": {
+          "mode": {
+            "enum": [
+              "promo",
+              "regular",
+              "both"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanPriceOut"
+            },
+            "title": "Plans",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mode",
+          "plans"
+        ],
+        "title": "PublicPricingOut",
+        "type": "object"
+      },
       "SeriesPoint": {
         "properties": {
           "bucket": {
@@ -1624,6 +1833,66 @@
         ]
       }
     },
+    "/api/admin/settings/pricing": {
+      "get": {
+        "operationId": "get_pricing_api_admin_settings_pricing_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Pricing",
+        "tags": [
+          "admin:settings"
+        ]
+      },
+      "put": {
+        "operationId": "put_pricing_api_admin_settings_pricing_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Pricing",
+        "tags": [
+          "admin:settings"
+        ]
+      }
+    },
     "/api/admin/system/binance": {
       "get": {
         "description": "Can this host reach Binance at all?\n\nPayment verification fails identically whether credentials are wrong or the\nrequest never arrives, and the second is the common cause on a new host\n(Binance geo-blocks regions and cloud ranges with a 451 from the edge).\n/api/v3/time is public and unsigned, so it separates the two.\n\nAlways a 200; the error is the payload, because the app's catch-all would\notherwise hide the one detail this exists to report.",
@@ -2543,6 +2812,28 @@
         "summary": "Verify Payment Endpoint",
         "tags": [
           "payments"
+        ]
+      }
+    },
+    "/api/website/pricing": {
+      "get": {
+        "description": "Public and unauthenticated: the same numbers the checkout page shows.",
+        "operationId": "public_pricing_api_website_pricing_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPricingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Public Pricing",
+        "tags": [
+          "pricing"
         ]
       }
     },

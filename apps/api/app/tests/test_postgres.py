@@ -136,7 +136,7 @@ async def test_migration_is_idempotent_and_reversible(fresh_db):
 
     await _migrate(fresh_db, "downgrade", "base")
     tables = {r["tablename"] for r in await conn.fetch("SELECT tablename FROM pg_tables WHERE schemaname='public'")}
-    assert {"admin_users", "admin_sessions", "auth_attempts", "audit_log"}.isdisjoint(tables)
+    assert {"admin_users", "admin_sessions", "auth_attempts", "audit_log", "app_settings"}.isdisjoint(tables)
     # Payment data and the shared tables survive a downgrade.
     assert await conn.fetchval("SELECT count(*) FROM verified_payments") == 3
     await conn.close()
@@ -153,6 +153,7 @@ async def test_a_clean_database_gets_the_whole_schema(fresh_db):
         "admin_sessions",
         "auth_attempts",
         "audit_log",
+        "app_settings",
         "alembic_version",
     } <= tables
     await conn.close()
@@ -176,7 +177,7 @@ async def test_new_tables_are_locked_away_from_the_public_api_roles(fresh_db):
     await conn.execute("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated")
     await _migrate(fresh_db)
 
-    for table in ("admin_users", "admin_sessions", "auth_attempts", "audit_log"):
+    for table in ("admin_users", "admin_sessions", "auth_attempts", "audit_log", "app_settings"):
         assert await conn.fetchval("SELECT relrowsecurity FROM pg_class WHERE relname=$1", table) is True, table
         for role in ("anon", "authenticated"):
             assert await conn.fetchval("SELECT has_table_privilege($1, $2, 'SELECT')", role, table) is False, (
@@ -271,8 +272,14 @@ async def test_the_app_boots_and_serves_admin_login_on_postgres(app_db, monkeypa
             assert c.get("/api/admin/transactions").json()["total"] == baseline
             assert c.get("/api/admin/overview").status_code == 200
             assert c.get("/api/admin/transactions/export.csv").status_code == 200
+            # The dashboard's pricing choice is stored, applied and audited.
+            assert c.get("/api/admin/settings/pricing").json()["source"] == "environment"
+            assert c.put("/api/admin/settings/pricing", headers=h, json={"mode": "regular"}).status_code == 200
+            assert c.get("/api/website/pricing").json()["mode"] == "regular"
             actions = [i["action"] for i in c.get("/api/admin/audit").json()["items"]]
-            assert {"auth.login", "transaction.manual_add", "transaction.void"} <= set(actions)
+            assert {"auth.login", "transaction.manual_add", "transaction.void", "settings.pricing_mode.update"} <= set(
+                actions
+            )
 
     await asyncio.to_thread(drive)
     get_settings.cache_clear()
@@ -345,3 +352,35 @@ async def test_a_manual_add_without_a_key_works_on_the_not_null_key_column(app_d
     finally:
         await engine.dispose()
         get_settings.cache_clear()
+
+
+async def test_the_plain_sql_for_0002_matches_the_migration(fresh_db):
+    """docs/prod_migration_0002.sql is what gets run on production, so it must
+    leave the same result as Alembic: the table, locked down, stamped 0002, and
+    safe to run twice."""
+    from pathlib import Path
+
+    admin = await asyncpg.connect(URL)
+    for role in ("anon", "authenticated"):
+        if not await admin.fetchval("SELECT 1 FROM pg_roles WHERE rolname=$1", role):
+            await admin.execute(f"CREATE ROLE {role} NOLOGIN")
+    await admin.close()
+
+    await _migrate(fresh_db, "upgrade", "0001")
+    conn = await _connect(fresh_db)
+    await conn.execute("GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated")
+    sql_text = (Path(__file__).resolve().parents[2] / "docs" / "prod_migration_0002.sql").read_text(encoding="utf-8")
+    await conn.execute(sql_text)
+    await conn.execute(sql_text)  # idempotent
+
+    assert await conn.fetchval("SELECT version_num FROM alembic_version") == "0002"
+    assert await conn.fetchval("SELECT relrowsecurity FROM pg_class WHERE relname='app_settings'") is True
+    for role in ("anon", "authenticated"):
+        assert await conn.fetchval("SELECT has_table_privilege($1, 'app_settings', 'SELECT')", role) is False
+    cols = {
+        r["column_name"]
+        for r in await conn.fetch("SELECT column_name FROM information_schema.columns WHERE table_name='app_settings'")
+    }
+    assert cols == {"key", "value", "updated_at", "updated_by"}
+    await conn.close()
+    await _migrate(fresh_db)  # Alembic agrees it is already at head

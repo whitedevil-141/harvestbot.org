@@ -24,6 +24,7 @@ import {
   USDT_TRX_ADDRESS,
   isOnSale,
 } from "@/lib/payment/constants";
+import { usePlanOptions } from "@/hooks/usePlanOptions";
 import {
   type StoredLicenseKey,
   clearLicenseKey,
@@ -70,7 +71,9 @@ const resolvePlanIdFromParams = (params: { get: (key: string) => string | null }
   const amountParam = getNumeric(params.get("amount"));
 
   const matched = PLAN_OPTIONS.find((plan) => {
-    const matchesAmount = amountParam !== null && amountParam === plan.price;
+    // Either price list: a link may carry a sale or a regular price.
+    const matchesAmount =
+      amountParam !== null && (amountParam === plan.price || amountParam === plan.originalPrice);
     const matchesAlias =
       normalizedPlanParam &&
       (normalizePlanToken(plan.label) === normalizedPlanParam ||
@@ -106,8 +109,9 @@ export default function VerifyClient() {
   const [storedKey, setStoredKey] = useState<StoredLicenseKey | null>(null);
   const displayKey = verifyState.key ?? storedKey?.key;
 
+  const planOptions = usePlanOptions();
   const selectedPlan =
-    PLAN_OPTIONS.find((plan) => plan.id === selectedPlanId) ?? PLAN_OPTIONS[0];
+    planOptions.find((plan) => plan.id === selectedPlanId) ?? planOptions[0];
   const discordAvatarUrl =
     discordId && discordAvatar
       ? `https://cdn.discordapp.com/avatars/${discordId}/${discordAvatar}.png?size=96`
@@ -574,7 +578,7 @@ export default function VerifyClient() {
                   <Sparkles className="h-5 w-5 text-[#23f8ff]" />
                 </div>
                 <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  {PLAN_OPTIONS.map((plan) => {
+                  {planOptions.map((plan) => {
                     const isSelected = selectedPlanId === plan.id;
                     return (
                       <button

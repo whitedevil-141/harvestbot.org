@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Image from 'next/image';
 import { 
   Coins, 
@@ -25,7 +25,8 @@ import {
   Youtube
 } from 'lucide-react';
 import { ENDPOINTS, apiUrl } from '@/lib/api';
-import { PLAN_OPTIONS, isOnSale } from '@/lib/payment/constants';
+import { type PlanOption, isOnSale } from '@/lib/payment/constants';
+import { usePlanOptions } from '@/hooks/usePlanOptions';
 
 // --- DATA ---
 
@@ -75,7 +76,7 @@ const PLAN_MARKETING: Record<string, { id: string; support: string; recommended:
   lifetime: { id: 'lifetime', support: 'Lifetime Support', recommended: true },
 };
 
-const PRICING_PLANS = PLAN_OPTIONS.map((plan) => {
+const buildPricingPlans = (options: PlanOption[]) => options.map((plan) => {
   const marketing = PLAN_MARKETING[plan.id];
   const onSale = isOnSale(plan);
   return {
@@ -89,7 +90,7 @@ const PRICING_PLANS = PLAN_OPTIONS.map((plan) => {
   };
 });
 
-type PricingPlan = (typeof PRICING_PLANS)[number];
+type PricingPlan = ReturnType<typeof buildPricingPlans>[number];
 
 const SHOWCASE_FEATURES = [
   { id: 'farming', title: 'Smart Base Hunting', icon: Target, videoSrc: '/uploads/Smart Base Hunting.webm', desc: 'Our AI scans thousands of bases per minute, identifying dead bases with full collectors to maximize profit while minimizing troop cost.' },
@@ -245,6 +246,8 @@ function LandingPage({ onCheckout }: { onCheckout: (plan: PricingPlan) => void }
   const [activeShowcase, setActiveShowcase] = useState(SHOWCASE_FEATURES[0].id);
   const [globalStats, setGlobalStats] = useState<GlobalStats>(DEFAULT_GLOBAL_STATS);
   const [vouches, setVouches] = useState<Vouch[]>([]);
+  const planOptions = usePlanOptions();
+  const pricingPlans = useMemo(() => buildPricingPlans(planOptions), [planOptions]);
 
   // Refs for lazy loading sections
   const showcaseRef = useRef<HTMLElement | null>(null);
@@ -268,7 +271,7 @@ function LandingPage({ onCheckout }: { onCheckout: (plan: PricingPlan) => void }
       "Clash of Clans farming bot that automates resource farming, wall upgrades, and base management.",
     offers: {
       "@type": "Offer",
-      price: String(PLAN_OPTIONS.find((plan) => plan.id === "30d")?.price ?? 6),
+      price: String(planOptions.find((plan) => plan.id === "30d")?.price ?? 6),
       priceCurrency: "USD",
     },
   };
@@ -731,7 +734,7 @@ function LandingPage({ onCheckout }: { onCheckout: (plan: PricingPlan) => void }
           </div>
 
           <div className={`grid gap-4 md:gap-6 mx-auto transition-all duration-300 ${billingCycle === 'subscription' ? 'sm:grid-cols-2 md:grid-cols-3 max-w-5xl' : 'max-w-md'}`}>
-            {PRICING_PLANS.filter(plan => billingCycle === 'subscription' ? plan.id !== 'lifetime' : plan.id === 'lifetime').map((plan, idx) => (
+            {pricingPlans.filter(plan => billingCycle === 'subscription' ? plan.id !== 'lifetime' : plan.id === 'lifetime').map((plan, idx) => (
               <div 
                 key={plan.id} 
                 className={`relative p-6 md:p-8 rounded-2xl flex flex-col transition-all duration-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] ${pricingInView ? 'animate-smooth-appear' : 'opacity-0'} ${

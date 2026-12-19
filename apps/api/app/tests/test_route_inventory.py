@@ -45,6 +45,8 @@ WEBSITE_ROUTES = {
     ("GET", "/api/website/auth/discord/callback"),
     ("GET", "/api/website/auth/discord/login"),
     ("POST", "/api/website/payment/webhook"),
+    # New: no legacy twin, nothing old calls it.
+    ("GET", "/api/website/pricing"),
 }
 
 # Registered directly on the app rather than through a public router, so these
@@ -75,6 +77,8 @@ ADMIN_ROUTES = {
     ("GET", "/api/admin/overview"),
     ("GET", "/api/admin/audit"),
     ("GET", "/api/admin/system/binance"),
+    ("GET", "/api/admin/settings/pricing"),
+    ("PUT", "/api/admin/settings/pricing"),
 }
 
 # Retired with the old admin model: the X-App-Secret-era endpoints and the

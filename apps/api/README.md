@@ -100,10 +100,25 @@ when and why. The reference stays in the table, so the same Binance transaction 
 gift-card code cannot be replayed to mint another license. A voided row can be
 restored. Every change is written to the audit log in the same transaction.
 
+## Pricing mode
+
+Which price list checkout accepts (`promo` 1/3/6/25, `regular` 2/5/8/35, or `both`)
+is controlled from the dashboard's **Pricing** page, or directly:
+
+- `GET /api/admin/settings/pricing` — the mode in force, where it came from, the options.
+- `PUT /api/admin/settings/pricing` `{"mode": "regular", "reason": "..."}` — takes effect
+  for checkout immediately, is written to the audit log and announced in Discord.
+- `GET /api/website/pricing` — public; what the website reads to show matching prices.
+
+The choice is stored in the `app_settings` table and wins over the `PRICING_MODE`
+environment variable, which is only the default for a database nobody has changed.
+Other running instances pick a change up within 10 seconds. If the table is missing
+(migration 0002 not applied yet) the API keeps using `PRICING_MODE`.
+
 ## Database changes
 
 `alembic upgrade head` is additive: it adds columns to `verified_payments` and
-creates the admin tables, without changing existing rows. Existing rows become
+creates the admin tables and `app_settings`, without changing existing rows. Existing rows become
 `status='completed'`, `source='auto'`. The Discord bot shares these tables, so
 nothing is renamed or dropped. Migrations are never run on boot; run them yourself.
 

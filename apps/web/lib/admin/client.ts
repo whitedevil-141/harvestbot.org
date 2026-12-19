@@ -26,6 +26,8 @@ export type AuditEntry = Schemas["AuditEntryOut"];
 export type AuditPage = Schemas["AuditPage"];
 export type AdminSession = Schemas["SessionOut"];
 export type TotpSetup = Schemas["TotpSetupOut"];
+export type Pricing = Schemas["PricingOut"];
+export type PricingMode = Pricing["mode"];
 
 export type TransactionQuery = NonNullable<operations["list_transactions_api_admin_transactions_get"]["parameters"]["query"]>;
 export type OverviewPeriod = NonNullable<
@@ -187,6 +189,14 @@ export const auth = {
   totpEnable: (code: string) => json<void>("POST", "/auth/totp/enable", { body: { code } }),
   totpDisable: (password: string, code: string) =>
     json<void>("POST", "/auth/totp/disable", { body: { password, code } }),
+};
+
+export const settings = {
+  pricing: () => json<Pricing>("GET", "/settings/pricing"),
+
+  /** Takes effect for checkout immediately; recorded in the audit log. */
+  setPricing: (mode: PricingMode, reason?: string) =>
+    json<Pricing>("PUT", "/settings/pricing", { body: { mode, reason: reason || null } }),
 };
 
 export const transactions = {

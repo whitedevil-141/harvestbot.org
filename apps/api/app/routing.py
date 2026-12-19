@@ -19,6 +19,8 @@ from app.modules.auth.router import router as auth_router
 from app.modules.discord import router as discord_module
 from app.modules.discord import webhook
 from app.modules.payments.router import router as payments_router
+from app.modules.settings.router import admin_router as settings_admin_router
+from app.modules.settings.router import public_router as pricing_router
 from app.modules.stats.router import router as stats_router
 from app.modules.system.admin import router as system_admin_router
 from app.modules.system.router import router as system_router
@@ -43,11 +45,14 @@ admin_router.include_router(auth_router)
 admin_router.include_router(transactions_router)
 admin_router.include_router(audit_router)
 admin_router.include_router(system_admin_router)
+admin_router.include_router(settings_admin_router)
 
 
 def include_routers(app: FastAPI) -> None:
     app.include_router(system_router, prefix="/api")
     app.include_router(website_router, prefix=WEBSITE)
+    # New in this version, so no legacy alias: nothing old calls it.
+    app.include_router(pricing_router, prefix=WEBSITE)
     app.include_router(admin_router, prefix=ADMIN)
 
 

@@ -48,6 +48,7 @@ import {
   finishDiscordCallback,
 } from '@/lib/payment/discord-flow';
 import { extractLtcQuote, getNumeric } from '@/lib/payment/ltc-quote';
+import { usePlanOptions } from '@/hooks/usePlanOptions';
 
 // --- CHECKOUT PAGE COMPONENT ---
 
@@ -59,7 +60,8 @@ function CheckoutContent() {
     const amountParam = getNumeric(params.get("amount"));
     const normalizedPlanParam = normalizePlanToken(planParam);
     const matched = PLAN_OPTIONS.find((p) => {
-      const matchesAmount = amountParam !== null && amountParam === p.price;
+      // Either price list: a link may carry a sale or a regular price.
+      const matchesAmount = amountParam !== null && (amountParam === p.price || amountParam === p.originalPrice);
       const matchesAlias =
         normalizedPlanParam &&
         (normalizePlanToken(p.label) === normalizedPlanParam ||
@@ -112,7 +114,8 @@ function CheckoutContent() {
   const displayKey = verifyState.key ?? storedKey?.key;
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const selectedPlan = PLAN_OPTIONS.find((p) => p.id === selectedPlanId) ?? PLAN_OPTIONS[0];
+  const planOptions = usePlanOptions();
+  const selectedPlan = planOptions.find((p) => p.id === selectedPlanId) ?? planOptions[0];
   const discordAvatarUrl =
     discordId && discordAvatar
       ? `https://cdn.discordapp.com/avatars/${discordId}/${discordAvatar}.png?size=96`
@@ -559,7 +562,7 @@ function CheckoutContent() {
                 <Sparkles className="h-5 w-5 text-[#23f8ff] shrink-0 mt-1" />
               </div>
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                {PLAN_OPTIONS.map((plan) => {
+                {planOptions.map((plan) => {
                   const isSelected = selectedPlanId === plan.id;
                   return (
                     <button

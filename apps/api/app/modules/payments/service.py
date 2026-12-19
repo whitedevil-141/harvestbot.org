@@ -34,6 +34,7 @@ from app.integrations.keyauth import KeyAuthRequestError
 from app.modules.payments import repo
 from app.modules.payments.plans import active_days_map, adjust_amount
 from app.modules.payments.schemas import MAX_GIFT_CARDS
+from app.modules.settings.service import sync_pricing_mode
 
 log = get_logger(__name__)
 
@@ -121,6 +122,10 @@ async def verify_payment_and_generate_key(
     sm = payments.sessionmaker
     binance = payments.binance
     keyauth = payments.keyauth
+
+    # Price lists are decided before any amount is matched, so pick up a mode
+    # change made in the dashboard (possibly via another instance) first.
+    await sync_pricing_mode(sm)
 
     order_id = normalize_optional_token(order_id, field_name="order_id", max_len=128)
     tx_id = normalize_optional_token(tx_id, field_name="tx_id", max_len=128)

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, LayoutDashboard, LogOut, Menu, ScrollText, Settings, X } from "lucide-react";
+import { CreditCard, LayoutDashboard, LogOut, Menu, ScrollText, Settings, Tag, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "./ui";
 import { useAdminSession } from "./session";
@@ -23,6 +23,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/admin/", label: "Overview", icon: LayoutDashboard },
       { href: "/admin/transactions/", label: "Transactions", icon: CreditCard },
+      { href: "/admin/pricing/", label: "Pricing", icon: Tag },
       { href: "/admin/audit/", label: "Audit log", icon: ScrollText },
     ],
   },

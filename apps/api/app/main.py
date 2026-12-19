@@ -19,6 +19,7 @@ from app.core.rate_limit import RateLimitMiddleware
 from app.db.base import Base
 from app.db.session import create_engine, create_sessionmaker
 from app.integrations.notifications import DiscordNotifier, drain
+from app.modules.settings.service import sync_pricing_mode
 from app.routing import include_legacy_aliases, include_routers
 
 log = get_logger(__name__)
@@ -64,6 +65,7 @@ async def lifespan(app: FastAPI):
         else:
             async with engine.connect() as conn:
                 await conn.execute(text("SELECT 1"))  # fail at boot, not first request
+        await sync_pricing_mode(app.state.sessionmaker, force=True)
 
         if settings.payments_active:
             app.state.payments = await build_payment_container(settings, app.state.sessionmaker)

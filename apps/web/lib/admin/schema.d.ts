@@ -232,6 +232,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/settings/pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Pricing */
+        get: operations["get_pricing_api_admin_settings_pricing_get"];
+        /** Put Pricing */
+        put: operations["put_pricing_api_admin_settings_pricing_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/system/binance": {
         parameters: {
             query?: never;
@@ -477,6 +495,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/website/pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Pricing
+         * @description Public and unauthenticated: the same numbers the checkout page shows.
+         */
+        get: operations["public_pricing_api_website_pricing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/website/stats": {
         parameters: {
             query?: never;
@@ -679,6 +717,84 @@ export interface components {
             revenue: number;
             /** This Month */
             this_month: number;
+        };
+        /** PlanPriceOut */
+        PlanPriceOut: {
+            /** Days */
+            days: number;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** On Sale */
+            on_sale: boolean;
+            /** Original Price */
+            original_price: number;
+            /** Price */
+            price: number;
+        };
+        /** PricingIn */
+        PricingIn: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "promo" | "regular" | "both";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** PricingModeOption */
+        PricingModeOption: {
+            /** Description */
+            description: string;
+            /** Label */
+            label: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "promo" | "regular" | "both";
+            /** Prices */
+            prices: number[];
+        };
+        /** PricingOut */
+        PricingOut: {
+            /**
+             * Env Default
+             * @enum {string}
+             */
+            env_default: "promo" | "regular" | "both";
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "promo" | "regular" | "both";
+            /** Options */
+            options: components["schemas"]["PricingModeOption"][];
+            /** Plans */
+            plans: components["schemas"]["PlanPriceOut"][];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "dashboard" | "environment";
+            /** Updated At */
+            updated_at: string | null;
+            /** Updated By */
+            updated_by: string | null;
+        };
+        /**
+         * PublicPricingOut
+         * @description What the storefront needs to show prices that match what is accepted.
+         */
+        PublicPricingOut: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "promo" | "regular" | "both";
+            /** Plans */
+            plans: components["schemas"]["PlanPriceOut"][];
         };
         /** SeriesPoint */
         SeriesPoint: {
@@ -1228,6 +1344,59 @@ export interface operations {
             };
         };
     };
+    get_pricing_api_admin_settings_pricing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingOut"];
+                };
+            };
+        };
+    };
+    put_pricing_api_admin_settings_pricing_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     binance_reachability_api_admin_system_binance_get: {
         parameters: {
             query?: never;
@@ -1645,6 +1814,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_pricing_api_website_pricing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPricingOut"];
                 };
             };
         };

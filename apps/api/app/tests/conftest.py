@@ -167,3 +167,16 @@ def admin_client(app_env, db_path):
         assert r.status_code == 200, r.text
         c.headers["X-CSRF-Token"] = r.json()["csrf_token"]
         yield c
+
+
+@pytest.fixture(autouse=True)
+def _reset_pricing_mode():
+    """The dashboard's pricing choice is process-wide state; never let it leak."""
+    from app.modules.payments import plans
+    from app.modules.settings import service
+
+    plans.set_runtime_mode(None)
+    service._last_sync = 0.0
+    yield
+    plans.set_runtime_mode(None)
+    service._last_sync = 0.0

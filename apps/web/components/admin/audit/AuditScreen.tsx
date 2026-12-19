@@ -28,12 +28,14 @@ const GROUPS = [
   { value: "", label: "Everything" },
   { value: "transaction.", label: "Transaction changes" },
   { value: "transactions.export", label: "CSV exports" },
+  { value: "settings.", label: "Settings changes" },
   { value: "auth.", label: "Sign-ins and security" },
 ];
 
 const toneFor = (action: string): Tone => {
   if (action.endsWith("void")) return "bad";
   if (action.endsWith("restore") || action.endsWith("manual_add")) return "accent";
+  if (action.startsWith("settings.")) return "accent";
   if (action.startsWith("auth.")) return "neutral";
   return "neutral";
 };
