@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { CircleDollarSign, Receipt, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { CircleDollarSign, Receipt, TrendingDown, TrendingUp, Trophy, Wallet } from "lucide-react";
 import { overview, type OverviewPeriod } from "@/lib/admin/client";
 import { useAdminResource } from "@/hooks/useAdminResource";
 import {
@@ -22,6 +22,7 @@ import {
   formatNumber,
   type ChartPoint,
 } from "../ui";
+import { methodLabel } from "../transactions/parts";
 
 const PERIODS = ["week", "1m", "1yr", "lifetime"] as const satisfies readonly OverviewPeriod[];
 const PERIOD_LABELS: Record<OverviewPeriod, string> = {
@@ -103,10 +104,14 @@ export function OverviewScreen() {
                 icon={<Receipt className="h-5 w-5" />}
               />
               <StatTile
-                label="Average sale"
-                value={formatMoney(totals.average)}
-                hint="Across all completed payments"
-                icon={<CircleDollarSign className="h-5 w-5" />}
+                label="Most sold plan"
+                value={totals.top_plan ? totals.top_plan.label : "—"}
+                hint={
+                  totals.top_plan
+                    ? `${formatNumber(totals.top_plan.count)} sales · ${totals.top_plan.share_pct}% of all payments`
+                    : "No plan has sold yet"
+                }
+                icon={<Trophy className="h-5 w-5" />}
               />
             </StatGrid>
 
@@ -147,7 +152,7 @@ export function OverviewScreen() {
               <Panel title="By payment method" description={PERIOD_LABELS[period]}>
                 <BarList
                   rows={data.by_network.map((row) => ({
-                    label: row.label,
+                    label: methodLabel(row.label),
                     value: row.revenue,
                     sublabel: `${row.count} sales`,
                   }))}

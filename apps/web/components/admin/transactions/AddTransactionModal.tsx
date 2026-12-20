@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { ApiError } from "@/lib/api";
 import { transactions, type Transaction } from "@/lib/admin/client";
 import { Alert, Button, Input, Modal, Select, Textarea } from "../ui";
-import { NETWORK_SUGGESTIONS } from "./parts";
+import { PAYMENT_METHODS, type PaymentMethod } from "./parts";
 
 const COINS = [
   { value: "USDT", label: "USDT" },
@@ -26,14 +26,14 @@ export function AddTransactionModal({
   const [reference, setReference] = useState("");
   const [amount, setAmount] = useState("");
   const [coin, setCoin] = useState("USDT");
-  const [network, setNetwork] = useState("OTHER");
+  const [network, setNetwork] = useState<PaymentMethod>("OTHER");
   const [key, setKey] = useState("");
   const [note, setNote] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const amountNumber = Number(amount);
-  const valid = reference.trim().length > 0 && amountNumber > 0 && network.trim().length > 0;
+  const valid = reference.trim().length > 0 && amountNumber > 0 && network.length > 0;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -45,7 +45,7 @@ export function AddTransactionModal({
         reference_id: reference.trim(),
         amount: amount.trim(),
         coin: coin as "USDT" | "LTC",
-        network: network.trim(),
+        network,
         key: key.trim() || null,
         note: note.trim() || null,
       });
@@ -91,18 +91,12 @@ export function AddTransactionModal({
           />
           <Select label="Coin" value={coin} onChange={(event) => setCoin(event.target.value)} options={COINS} />
         </div>
-        <Input
+        <Select
           label="Payment method"
-          list="network-suggestions"
           value={network}
-          onChange={(event) => setNetwork(event.target.value)}
-          required
+          onChange={(event) => setNetwork(event.target.value as PaymentMethod)}
+          options={[...PAYMENT_METHODS]}
         />
-        <datalist id="network-suggestions">
-          {NETWORK_SUGGESTIONS.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
         <Input
           label="License key"
           hint="Optional. Leave blank if you issued it separately."

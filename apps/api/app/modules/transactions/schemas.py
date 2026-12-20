@@ -8,6 +8,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.modules.transactions.methods import PaymentMethod
+
 StatusFilter = Literal["active", "completed", "pending", "voided", "all"]
 SortField = Literal["verified_at", "amount", "coin", "network", "status"]
 
@@ -49,17 +51,23 @@ class ManualTransactionIn(BaseModel):
     reference_id: str = Field(min_length=1, max_length=128, description="Unique transaction / order reference")
     amount: Decimal = Field(gt=0, le=100000)
     coin: Literal["USDT", "LTC"] = "USDT"
-    network: str = Field(min_length=1, max_length=64)
+    network: PaymentMethod = Field(description="One of the payment methods the website offers, or OTHER")
     key: str | None = Field(default=None, max_length=256, description="License key, if one was issued")
     note: str | None = Field(default=None, max_length=500)
 
-    @field_validator("reference_id", "network")
+    @field_validator("reference_id")
     @classmethod
     def _strip(cls, v: str) -> str:
         v = v.strip()
         if not v:
             raise ValueError("must not be blank")
         return v
+
+    @field_validator("network", mode="before")
+    @classmethod
+    def _method(cls, v: object) -> object:
+        # "trx " and "trx" are the same choice; anything outside the list is rejected.
+        return v.strip().upper() if isinstance(v, str) else v
 
     @field_validator("coin", mode="before")
     @classmethod
@@ -79,10 +87,16 @@ class VoidIn(BaseModel):
         return v
 
 
+class TopPlan(BaseModel):
+    label: str
+    count: int
+    share_pct: float  # of all completed payments
+
+
 class OverviewTotals(BaseModel):
     revenue: float
     count: int
-    average: float
+    top_plan: TopPlan | None  # most sold plan, all time; None until a plan has sold
     this_month: float
     prev_month: float
     month_change_pct: float | None

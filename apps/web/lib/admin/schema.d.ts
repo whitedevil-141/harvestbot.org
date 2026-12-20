@@ -664,8 +664,12 @@ export interface components {
              * @description License key, if one was issued
              */
             key?: string | null;
-            /** Network */
-            network: string;
+            /**
+             * Network
+             * @description One of the payment methods the website offers, or OTHER
+             * @enum {string}
+             */
+            network: "TRX" | "LTC" | "BINANCE_PAY" | "REDEEM" | "OTHER";
             /** Note */
             note?: string | null;
             /**
@@ -705,8 +709,6 @@ export interface components {
         };
         /** OverviewTotals */
         OverviewTotals: {
-            /** Average */
-            average: number;
             /** Count */
             count: number;
             /** Month Change Pct */
@@ -717,6 +719,7 @@ export interface components {
             revenue: number;
             /** This Month */
             this_month: number;
+            top_plan: components["schemas"]["TopPlan"] | null;
         };
         /** PlanPriceOut */
         PlanPriceOut: {
@@ -833,6 +836,15 @@ export interface components {
             last_seen_at: string;
             /** User Agent */
             user_agent: string | null;
+        };
+        /** TopPlan */
+        TopPlan: {
+            /** Count */
+            count: number;
+            /** Label */
+            label: string;
+            /** Share Pct */
+            share_pct: number;
         };
         /** TotpCodeIn */
         TotpCodeIn: {
