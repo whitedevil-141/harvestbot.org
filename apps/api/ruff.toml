@@ -1,0 +1,16 @@
+line-length = 120
+target-version = "py311"
+extend-exclude = ["alembic/versions"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC"]
+ignore = [
+  "E501",   # long lines: the docstrings explain *why*, wrapping them hurts
+  "B904",   # HTTPException translation inside except blocks is the handler idiom here
+  "B008",   # FastAPI's Depends()/Query() in defaults is the framework's idiom
+  "UP017",  # datetime.UTC alias: timezone.utc reads clearer
+  "UP037",  # quoted annotations under `from __future__ import annotations`
+]
+
+[lint.per-file-ignores]
+"app/tests/*" = ["B011", "ASYNC"]

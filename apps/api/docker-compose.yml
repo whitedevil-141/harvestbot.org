@@ -1,0 +1,26 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    # Compose parses this file itself with stricter rules than python-dotenv:
+    # a key with whitespace before `=` becomes unreadable. Keep .env clean.
+    env_file:
+      - .env
+    restart: unless-stopped
+
+  # Local Postgres for development: `docker compose --profile dev up db`, then
+  # DATABASE_URL=postgresql://postgres:postgres@localhost:5432/harvestbot
+  db:
+    profiles: ["dev"]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: harvestbot
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
