@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { CircleDollarSign, Receipt, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { CircleDollarSign, Receipt, TrendingDown, TrendingUp, Trophy, Wallet } from "lucide-react";
 import { overview, type OverviewPeriod } from "@/lib/admin/client";
 import { useAdminResource } from "@/hooks/useAdminResource";
 import {
@@ -104,10 +104,14 @@ export function OverviewScreen() {
                 icon={<Receipt className="h-5 w-5" />}
               />
               <StatTile
-                label="Average sale"
-                value={formatMoney(totals.average)}
-                hint="Across all completed payments"
-                icon={<CircleDollarSign className="h-5 w-5" />}
+                label="Most sold plan"
+                value={totals.top_plan ? totals.top_plan.label : "—"}
+                hint={
+                  totals.top_plan
+                    ? `${formatNumber(totals.top_plan.count)} sales · ${totals.top_plan.share_pct}% of all payments`
+                    : "No plan has sold yet"
+                }
+                icon={<Trophy className="h-5 w-5" />}
               />
             </StatGrid>
 

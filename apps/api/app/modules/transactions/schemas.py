@@ -87,10 +87,16 @@ class VoidIn(BaseModel):
         return v
 
 
+class TopPlan(BaseModel):
+    label: str
+    count: int
+    share_pct: float  # of all completed payments
+
+
 class OverviewTotals(BaseModel):
     revenue: float
     count: int
-    average: float
+    top_plan: TopPlan | None  # most sold plan, all time; None until a plan has sold
     this_month: float
     prev_month: float
     month_change_pct: float | None

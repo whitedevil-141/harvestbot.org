@@ -37,6 +37,7 @@ from app.modules.transactions.schemas import (
     OverviewOut,
     OverviewTotals,
     SeriesPoint,
+    TopPlan,
     TransactionOut,
 )
 
@@ -383,6 +384,25 @@ async def overview(db: AsyncSession, period: str) -> OverviewOut:
         if r.amount and r.amount > 0
     ]
 
+    # Most sold plan across every completed payment. Amounts that match no plan are
+    # not a plan, so they cannot win. Ties go to the one that earned more, then to the
+    # cheaper plan (PLAN_ORDER).
+    plan_sales: dict[str, list] = defaultdict(lambda: [0, Decimal(0)])
+    for _, a, *_ in paid:
+        label = plan_label(a)
+        if label:
+            plan_sales[label][0] += 1
+            plan_sales[label][1] += a
+    top_plan = None
+    if plan_sales:
+        best = min(
+            plan_sales,
+            key=lambda k: (-plan_sales[k][0], -plan_sales[k][1], PLAN_ORDER.index(k) if k in PLAN_ORDER else 99),
+        )
+        top_plan = TopPlan(
+            label=best, count=plan_sales[best][0], share_pct=round(plan_sales[best][0] * 100 / len(paid), 1)
+        )
+
     cur_m = _month_start(today)
     prev_m = _add_months(cur_m, -1)
     this_month = sum((a for t, a, *_ in paid if _month_start(t.date()) == cur_m), Decimal(0))
@@ -436,7 +456,7 @@ async def overview(db: AsyncSession, period: str) -> OverviewOut:
         totals=OverviewTotals(
             revenue=float(revenue),
             count=len(paid),
-            average=float(revenue / len(paid)) if paid else 0.0,
+            top_plan=top_plan,
             this_month=float(this_month),
             prev_month=float(prev_month),
             month_change_pct=change,

@@ -333,6 +333,24 @@ class TestOverview:
     def test_empty_database(self, admin_client):
         o = admin_client.get("/api/admin/overview").json()
         assert o["totals"]["revenue"] == 0 and o["totals"]["month_change_pct"] is None
+        assert o["totals"]["top_plan"] is None
+
+    def test_top_plan_is_the_most_sold_plan_over_all_time(self, admin_client, db_path):
+        # Three Weekly, two Monthly, one Lifetime. The $4 payments match no plan, so even
+        # though there are four of them they cannot be "the most sold plan".
+        for i, amount in enumerate([1, 1, 1, 6, 6, 25, 4, 4, 4, 4]):
+            _insert(db_path, f"p-{i}", amount=amount, at=f"2026-0{1 + i % 9}-10 10:00:00")
+        _insert(db_path, "p-void", amount=6, status="voided")  # removed sales do not count
+        _insert(db_path, "p-void2", amount=6, status="voided")
+        _insert(db_path, "p-void3", amount=6, status="voided")
+        top = admin_client.get("/api/admin/overview", params={"period": "week"}).json()["totals"]["top_plan"]
+        assert top == {"label": "Weekly", "count": 3, "share_pct": 30.0}
+
+    def test_top_plan_ties_go_to_the_one_that_earned_more(self, admin_client, db_path):
+        for i, amount in enumerate([1, 1, 6, 6]):
+            _insert(db_path, f"t-{i}", amount=amount)
+        top = admin_client.get("/api/admin/overview").json()["totals"]["top_plan"]
+        assert top["label"] == "Monthly" and top["count"] == 2
 
 
 class TestAuditLog:

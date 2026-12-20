@@ -473,10 +473,6 @@
       },
       "OverviewTotals": {
         "properties": {
-          "average": {
-            "title": "Average",
-            "type": "number"
-          },
           "count": {
             "title": "Count",
             "type": "integer"
@@ -503,12 +499,22 @@
           "this_month": {
             "title": "This Month",
             "type": "number"
+          },
+          "top_plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "revenue",
           "count",
-          "average",
+          "top_plan",
           "this_month",
           "prev_month",
           "month_change_pct"
@@ -807,6 +813,29 @@
           "current"
         ],
         "title": "SessionOut",
+        "type": "object"
+      },
+      "TopPlan": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "share_pct": {
+            "title": "Share Pct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "count",
+          "share_pct"
+        ],
+        "title": "TopPlan",
         "type": "object"
       },
       "TotpCodeIn": {
