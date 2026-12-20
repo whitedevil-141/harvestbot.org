@@ -42,6 +42,11 @@ _CREDENTIAL_VARS = (
     "DISCORD_CLIENT_SECRET",
 )
 
+# Deployment settings that change how cookies and clients behave. A developer's .env
+# may carry production values (a cookie Domain of .harvestbot.org means the test
+# client never sends the session back), so tests start from the blank defaults.
+_DEPLOYMENT_VARS = ("SESSION_COOKIE_DOMAIN", "SESSION_COOKIE_SECURE", "FORWARDED_ALLOW_IPS")
+
 ADMIN_EMAIL = "admin@example.com"
 ADMIN_PASSWORD = "correct horse battery staple"
 
@@ -54,7 +59,7 @@ def _no_production_credentials() -> None:
     future test forgets. An explicit empty string beats .env because environment
     variables outrank the dotenv file in pydantic-settings.
     """
-    for var in _CREDENTIAL_VARS:
+    for var in _CREDENTIAL_VARS + _DEPLOYMENT_VARS:
         os.environ[var] = ""
     os.environ["PAYMENTS_ENABLED"] = "false"
     os.environ["PRICING_MODE"] = "promo"

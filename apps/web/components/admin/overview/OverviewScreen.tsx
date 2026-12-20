@@ -22,6 +22,7 @@ import {
   formatNumber,
   type ChartPoint,
 } from "../ui";
+import { methodLabel } from "../transactions/parts";
 
 const PERIODS = ["week", "1m", "1yr", "lifetime"] as const satisfies readonly OverviewPeriod[];
 const PERIOD_LABELS: Record<OverviewPeriod, string> = {
@@ -147,7 +148,7 @@ export function OverviewScreen() {
               <Panel title="By payment method" description={PERIOD_LABELS[period]}>
                 <BarList
                   rows={data.by_network.map((row) => ({
-                    label: row.label,
+                    label: methodLabel(row.label),
                     value: row.revenue,
                     sublabel: `${row.count} sales`,
                   }))}

@@ -328,8 +328,14 @@
             "title": "Key"
           },
           "network": {
-            "maxLength": 64,
-            "minLength": 1,
+            "description": "One of the payment methods the website offers, or OTHER",
+            "enum": [
+              "TRX",
+              "LTC",
+              "BINANCE_PAY",
+              "REDEEM",
+              "OTHER"
+            ],
             "title": "Network",
             "type": "string"
           },

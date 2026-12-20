@@ -36,4 +36,18 @@ export function SourceBadge({ source }: { source: string }) {
 /** Where a row's money is counted. Only completed payments are revenue. */
 export const countsAsRevenue = (tx: Pick<Transaction, "status">) => tx.status === "completed";
 
-export const NETWORK_SUGGESTIONS = ["TRX", "LTC", "BINANCE_PAY", "REDEEM", "OTHER"];
+/**
+ * The payment methods the website offers, plus a catch-all. These are the only values
+ * the API accepts for a manual entry, and the groups the overview reports under.
+ */
+export const PAYMENT_METHODS = [
+  { value: "TRX", label: "USDT (TRON)" },
+  { value: "LTC", label: "Litecoin" },
+  { value: "BINANCE_PAY", label: "Binance Pay" },
+  { value: "REDEEM", label: "Gift card" },
+  { value: "OTHER", label: "Other" },
+] as const;
+
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]["value"];
+
+export const methodLabel = (value: string) => PAYMENT_METHODS.find((m) => m.value === value)?.label ?? value;

@@ -30,6 +30,7 @@ from app.db.models import (
 from app.modules.audit import service as audit
 from app.modules.auth.deps import AdminContext
 from app.modules.payments.plans import PLAN_ORDER, plan_label
+from app.modules.transactions.methods import canonical_method
 from app.modules.transactions.schemas import (
     Breakdown,
     ManualTransactionIn,
@@ -377,7 +378,9 @@ async def overview(db: AsyncSession, period: str) -> OverviewOut:
     ).all()
 
     paid = [
-        (aware(r.verified_at), Decimal(r.amount), r.coin, r.network or "—") for r in rows if r.amount and r.amount > 0
+        (aware(r.verified_at), Decimal(r.amount), r.coin, canonical_method(r.network))
+        for r in rows
+        if r.amount and r.amount > 0
     ]
 
     cur_m = _month_start(today)
@@ -440,6 +443,7 @@ async def overview(db: AsyncSession, period: str) -> OverviewOut:
         ),
         by_plan=by_plan,
         by_coin=sorted(breakdown(lambda a, c, n: c), key=lambda b: -b.revenue),
-        by_network=sorted(breakdown(lambda a, c, n: n), key=lambda b: -b.revenue),
+        # Four website methods by revenue; the catch-all always last.
+        by_network=sorted(breakdown(lambda a, c, n: n), key=lambda b: (b.label == "OTHER", -b.revenue)),
         series=series,
     )

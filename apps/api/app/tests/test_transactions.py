@@ -138,10 +138,18 @@ class TestManualAdd:
             {"coin": "DOGE"},
             {"reference_id": "   "},
             {"network": ""},
+            {"network": "BANK_TRANSFER"},
+            {"network": "Ethereum"},
         ],
     )
     def test_validation(self, admin_client, patch):
         assert admin_client.post(BASE, json={**self.BODY, **patch}).status_code == 422
+
+    @pytest.mark.parametrize("method", ["TRX", "LTC", "BINANCE_PAY", "REDEEM", "OTHER", " trx ", "binance_pay"])
+    def test_accepts_only_the_websites_payment_methods(self, admin_client, method, db_path):
+        r = admin_client.post(BASE, json={**self.BODY, "network": method})
+        assert r.status_code == 201
+        assert r.json()["network"] == method.strip().upper()
 
     def test_is_audited(self, admin_client):
         tid = admin_client.post(BASE, json=self.BODY).json()["id"]
@@ -284,6 +292,36 @@ class TestOverview:
         # Pending and removed payments never count as revenue.
         life = seeded.get("/api/admin/overview", params={"period": "lifetime"}).json()
         assert life["totals"]["revenue"] == 1 + 6 + 25 + 6 + 25
+
+    def test_payment_methods_are_grouped_into_the_websites_four_plus_other(self, admin_client, db_path):
+        from datetime import datetime, timezone
+
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d 12:00:00")
+        for i, (network, amount) in enumerate(
+            [
+                ("TRX", 6),
+                ("Tron", 6),  # old free-text spellings fold into the real method
+                ("BINANCE PAY", 3),
+                ("Binance pay", 3),
+                ("REDEEM", 1),
+                ("GIFT CARD", 1),
+                ("LTC", 25),
+                ("Ethereum", 3),
+                ("BANK_TRANSFER", 3),
+                ("KEYAUTH_EXTEND", 1),
+                (None, 1),
+            ]
+        ):
+            _insert(db_path, f"m-{i}", amount=amount, network=network, at=today)
+        by = {
+            b["label"]: (b["count"], b["revenue"])
+            for b in admin_client.get("/api/admin/overview", params={"period": "week"}).json()["by_network"]
+        }
+        assert by == {"TRX": (2, 12), "BINANCE_PAY": (2, 6), "REDEEM": (2, 2), "LTC": (1, 25), "OTHER": (4, 8)}
+        labels = [
+            b["label"] for b in admin_client.get("/api/admin/overview", params={"period": "week"}).json()["by_network"]
+        ]
+        assert labels[-1] == "OTHER"  # the catch-all is always last, whatever it earned
 
     def test_each_period_returns_a_filled_series(self, seeded):
         sizes = {

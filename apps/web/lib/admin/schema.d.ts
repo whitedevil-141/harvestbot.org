@@ -664,8 +664,12 @@ export interface components {
              * @description License key, if one was issued
              */
             key?: string | null;
-            /** Network */
-            network: string;
+            /**
+             * Network
+             * @description One of the payment methods the website offers, or OTHER
+             * @enum {string}
+             */
+            network: "TRX" | "LTC" | "BINANCE_PAY" | "REDEEM" | "OTHER";
             /** Note */
             note?: string | null;
             /**
