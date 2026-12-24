@@ -24,6 +24,209 @@
         "title": "AdminOut",
         "type": "object"
       },
+      "AdminPayoutOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "address_changed": {
+            "title": "Address Changed",
+            "type": "boolean"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "method": {
+            "enum": [
+              "TRX",
+              "LTC",
+              "BINANCE_PAY"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By"
+          },
+          "reseller_code": {
+            "title": "Reseller Code",
+            "type": "string"
+          },
+          "reseller_id": {
+            "title": "Reseller Id",
+            "type": "string"
+          },
+          "reseller_name": {
+            "title": "Reseller Name",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "resolved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved By"
+          },
+          "status": {
+            "enum": [
+              "requested",
+              "paid",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tx_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Reference"
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "method",
+          "address",
+          "status",
+          "requested_at",
+          "resolved_at",
+          "tx_reference",
+          "note",
+          "reseller_id",
+          "reseller_name",
+          "reseller_code",
+          "requested_by",
+          "resolved_by",
+          "address_changed"
+        ],
+        "title": "AdminPayoutOut",
+        "type": "object"
+      },
+      "AdminSaleOut": {
+        "properties": {
+          "commission": {
+            "title": "Commission",
+            "type": "number"
+          },
+          "counted": {
+            "title": "Counted",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "discord_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "string"
+          },
+          "rate_pct": {
+            "title": "Rate Pct",
+            "type": "number"
+          },
+          "reference_id": {
+            "title": "Reference Id",
+            "type": "string"
+          },
+          "sale_amount": {
+            "title": "Sale Amount",
+            "type": "number"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "plan",
+          "sale_amount",
+          "rate_pct",
+          "commission",
+          "counted",
+          "reference_id",
+          "discord_id",
+          "username"
+        ],
+        "title": "AdminSaleOut",
+        "type": "object"
+      },
       "AuditEntryOut": {
         "properties": {
           "action": {
@@ -208,6 +411,21 @@
           "new_password"
         ],
         "title": "ChangePasswordIn",
+        "type": "object"
+      },
+      "CreditSaleIn": {
+        "properties": {
+          "reference_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Reference Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference_id"
+        ],
+        "title": "CreditSaleIn",
         "type": "object"
       },
       "GlobalResourcesOut": {
@@ -522,6 +740,256 @@
         "title": "OverviewTotals",
         "type": "object"
       },
+      "PartnerOut": {
+        "description": "What a reseller sees about themselves. No customer identities.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "invite_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Url"
+          },
+          "min_payout": {
+            "title": "Min Payout",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "payout_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout Address"
+          },
+          "payout_method": {
+            "anyOf": [
+              {
+                "enum": [
+                  "TRX",
+                  "LTC",
+                  "BINANCE_PAY"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout Method"
+          },
+          "payouts": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutOut"
+            },
+            "title": "Payouts",
+            "type": "array"
+          },
+          "rates": {
+            "items": {
+              "$ref": "#/components/schemas/PlanRate"
+            },
+            "title": "Rates",
+            "type": "array"
+          },
+          "referral_url": {
+            "title": "Referral Url",
+            "type": "string"
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/SaleOut"
+            },
+            "title": "Sales",
+            "type": "array"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/ResellerStats"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "paused"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "code",
+          "status",
+          "referral_url",
+          "invite_url",
+          "rates",
+          "min_payout",
+          "stats",
+          "sales",
+          "payouts",
+          "payout_method",
+          "payout_address"
+        ],
+        "title": "PartnerOut",
+        "type": "object"
+      },
+      "PayoutIn": {
+        "properties": {
+          "address": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Address",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "TRX",
+              "LTC",
+              "BINANCE_PAY"
+            ],
+            "title": "Method",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "address"
+        ],
+        "title": "PayoutIn",
+        "type": "object"
+      },
+      "PayoutOut": {
+        "properties": {
+          "address": {
+            "title": "Address",
+            "type": "string"
+          },
+          "amount": {
+            "title": "Amount",
+            "type": "number"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "method": {
+            "enum": [
+              "TRX",
+              "LTC",
+              "BINANCE_PAY"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "status": {
+            "enum": [
+              "requested",
+              "paid",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tx_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Reference"
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "method",
+          "address",
+          "status",
+          "requested_at",
+          "resolved_at",
+          "tx_reference",
+          "note"
+        ],
+        "title": "PayoutOut",
+        "type": "object"
+      },
+      "PayoutPaidIn": {
+        "properties": {
+          "tx_reference": {
+            "description": "Transaction hash or Binance order id",
+            "maxLength": 128,
+            "minLength": 3,
+            "title": "Tx Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tx_reference"
+        ],
+        "title": "PayoutPaidIn",
+        "type": "object"
+      },
+      "PayoutRejectIn": {
+        "properties": {
+          "reason": {
+            "description": "Shown to the reseller",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "PayoutRejectIn",
+        "type": "object"
+      },
       "PlanPriceOut": {
         "properties": {
           "days": {
@@ -558,6 +1026,58 @@
           "on_sale"
         ],
         "title": "PlanPriceOut",
+        "type": "object"
+      },
+      "PlanRate": {
+        "properties": {
+          "commission": {
+            "title": "Commission",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "plan_id": {
+            "enum": [
+              "7d",
+              "15d",
+              "30d",
+              "lifetime"
+            ],
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          },
+          "rate_pct": {
+            "title": "Rate Pct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "plan_id",
+          "label",
+          "price",
+          "rate_pct",
+          "commission"
+        ],
+        "title": "PlanRate",
+        "type": "object"
+      },
+      "PortalLinkOut": {
+        "properties": {
+          "portal_url": {
+            "title": "Portal Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "portal_url"
+        ],
+        "title": "PortalLinkOut",
         "type": "object"
       },
       "PricingIn": {
@@ -704,6 +1224,84 @@
         "title": "PricingOut",
         "type": "object"
       },
+      "ProgramIn": {
+        "properties": {
+          "min_payout": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Min Payout"
+          },
+          "rates": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "maximum": 100.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "propertyNames": {
+              "enum": [
+                "7d",
+                "15d",
+                "30d",
+                "lifetime"
+              ]
+            },
+            "title": "Rates",
+            "type": "object"
+          }
+        },
+        "required": [
+          "rates",
+          "min_payout"
+        ],
+        "title": "ProgramIn",
+        "type": "object"
+      },
+      "ProgramOut": {
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "discord_ready": {
+            "title": "Discord Ready",
+            "type": "boolean"
+          },
+          "min_payout": {
+            "title": "Min Payout",
+            "type": "number"
+          },
+          "rates": {
+            "items": {
+              "$ref": "#/components/schemas/PlanRate"
+            },
+            "title": "Rates",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rates",
+          "min_payout",
+          "configured",
+          "discord_ready"
+        ],
+        "title": "ProgramOut",
+        "type": "object"
+      },
       "PublicPricingOut": {
         "description": "What the storefront needs to show prices that match what is accepted.",
         "properties": {
@@ -729,6 +1327,548 @@
           "plans"
         ],
         "title": "PublicPricingOut",
+        "type": "object"
+      },
+      "ReferralIn": {
+        "properties": {
+          "discord_id": {
+            "title": "Discord Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "discord_id"
+        ],
+        "title": "ReferralIn",
+        "type": "object"
+      },
+      "ReferralOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "discord_id": {
+            "title": "Discord Id",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "discord_invite",
+              "website",
+              "manual"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "discord_id",
+          "username",
+          "source",
+          "created_at"
+        ],
+        "title": "ReferralOut",
+        "type": "object"
+      },
+      "ResellerCreated": {
+        "properties": {
+          "invite_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the Discord invite could not be created, if it was not",
+            "title": "Invite Error"
+          },
+          "portal_url": {
+            "description": "The partner's private page. Shown once: only a hash is stored.",
+            "title": "Portal Url",
+            "type": "string"
+          },
+          "reseller": {
+            "$ref": "#/components/schemas/ResellerOut"
+          }
+        },
+        "required": [
+          "reseller",
+          "portal_url"
+        ],
+        "title": "ResellerCreated",
+        "type": "object"
+      },
+      "ResellerDetail": {
+        "properties": {
+          "payout_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout Address"
+          },
+          "payout_method": {
+            "anyOf": [
+              {
+                "enum": [
+                  "TRX",
+                  "LTC",
+                  "BINANCE_PAY"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout Method"
+          },
+          "payouts": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPayoutOut"
+            },
+            "title": "Payouts",
+            "type": "array"
+          },
+          "referrals": {
+            "items": {
+              "$ref": "#/components/schemas/ReferralOut"
+            },
+            "title": "Referrals",
+            "type": "array"
+          },
+          "reseller": {
+            "$ref": "#/components/schemas/ResellerOut"
+          },
+          "sales": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSaleOut"
+            },
+            "title": "Sales",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reseller",
+          "sales",
+          "referrals",
+          "payouts",
+          "payout_method",
+          "payout_address"
+        ],
+        "title": "ResellerDetail",
+        "type": "object"
+      },
+      "ResellerIn": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ?ref= value. Made from the name when blank. Cannot change later.",
+            "title": "Code"
+          },
+          "discord_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Id"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "rates": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "maximum": 100.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Only plans that differ from the default",
+            "propertyNames": {
+              "enum": [
+                "7d",
+                "15d",
+                "30d",
+                "lifetime"
+              ]
+            },
+            "title": "Rates",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ResellerIn",
+        "type": "object"
+      },
+      "ResellerListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ResellerOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "open_payouts": {
+            "title": "Open Payouts",
+            "type": "integer"
+          },
+          "owed": {
+            "title": "Owed",
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "owed",
+          "open_payouts"
+        ],
+        "title": "ResellerListOut",
+        "type": "object"
+      },
+      "ResellerOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "custom_rates": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Custom Rates",
+            "type": "object"
+          },
+          "discord_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "invite_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Url"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "rates": {
+            "items": {
+              "$ref": "#/components/schemas/PlanRate"
+            },
+            "title": "Rates",
+            "type": "array"
+          },
+          "referral_url": {
+            "title": "Referral Url",
+            "type": "string"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/ResellerStats"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "paused"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "status",
+          "discord_id",
+          "rates",
+          "custom_rates",
+          "note",
+          "referral_url",
+          "invite_url",
+          "created_at",
+          "created_by",
+          "stats"
+        ],
+        "title": "ResellerOut",
+        "type": "object"
+      },
+      "ResellerPatch": {
+        "description": "Only the fields that are sent change.",
+        "properties": {
+          "discord_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "rates": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "maximum": 100.0,
+                      "minimum": 0.0,
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "propertyNames": {
+                  "enum": [
+                    "7d",
+                    "15d",
+                    "30d",
+                    "lifetime"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rates"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "active",
+                  "paused"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "ResellerPatch",
+        "type": "object"
+      },
+      "ResellerStats": {
+        "properties": {
+          "balance": {
+            "title": "Balance",
+            "type": "number"
+          },
+          "earned": {
+            "title": "Earned",
+            "type": "number"
+          },
+          "paid_out": {
+            "title": "Paid Out",
+            "type": "number"
+          },
+          "referrals": {
+            "title": "Referrals",
+            "type": "integer"
+          },
+          "referrals_discord": {
+            "title": "Referrals Discord",
+            "type": "integer"
+          },
+          "requested": {
+            "title": "Requested",
+            "type": "number"
+          },
+          "sales": {
+            "title": "Sales",
+            "type": "integer"
+          },
+          "sales_amount": {
+            "title": "Sales Amount",
+            "type": "number"
+          }
+        },
+        "required": [
+          "referrals",
+          "referrals_discord",
+          "sales",
+          "sales_amount",
+          "earned",
+          "paid_out",
+          "requested",
+          "balance"
+        ],
+        "title": "ResellerStats",
+        "type": "object"
+      },
+      "SaleOut": {
+        "properties": {
+          "commission": {
+            "title": "Commission",
+            "type": "number"
+          },
+          "counted": {
+            "title": "Counted",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "plan": {
+            "title": "Plan",
+            "type": "string"
+          },
+          "rate_pct": {
+            "title": "Rate Pct",
+            "type": "number"
+          },
+          "sale_amount": {
+            "title": "Sale Amount",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "plan",
+          "sale_amount",
+          "rate_pct",
+          "commission",
+          "counted"
+        ],
+        "title": "SaleOut",
         "type": "object"
       },
       "SeriesPoint": {
@@ -813,6 +1953,19 @@
           "current"
         ],
         "title": "SessionOut",
+        "type": "object"
+      },
+      "SyncOut": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added"
+        ],
+        "title": "SyncOut",
         "type": "object"
       },
       "TopPlan": {
@@ -1192,6 +2345,10 @@
             ],
             "title": "Coin"
           },
+          "discord_id": {
+            "description": "The buyer's Discord ID, if connected",
+            "title": "Discord Id"
+          },
           "existing_username": {
             "anyOf": [
               {
@@ -1239,6 +2396,10 @@
             ],
             "description": "Up to 3 gift card codes whose values are summed.",
             "title": "Redeem Codes"
+          },
+          "ref": {
+            "description": "Reseller code the visitor arrived with",
+            "title": "Ref"
           },
           "tx_id": {
             "anyOf": [
@@ -1865,6 +3026,701 @@
         "summary": "Overview",
         "tags": [
           "admin:transactions"
+        ]
+      }
+    },
+    "/api/admin/resellers": {
+      "get": {
+        "operationId": "list_resellers_api_admin_resellers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResellerListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Resellers",
+        "tags": [
+          "admin:resellers"
+        ]
+      },
+      "post": {
+        "operationId": "create_reseller_api_admin_resellers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResellerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResellerCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Reseller",
+        "tags": [
+          "admin:resellers"
+        ]
+      }
+    },
+    "/api/admin/resellers/payouts": {
+      "get": {
+        "operationId": "list_payouts_api_admin_resellers_payouts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "payout_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "requested",
+                    "paid",
+                    "rejected"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Payout Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminPayoutOut"
+                  },
+                  "title": "Response List Payouts Api Admin Resellers Payouts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Payouts",
+        "tags": [
+          "admin:resellers"
+        ]
+      }
+    },
+    "/api/admin/resellers/payouts/{payout_id}/pay": {
+      "post": {
+        "description": "Record that the crypto has been sent. This does not send anything itself.",
+        "operationId": "pay_payout_api_admin_resellers_payouts__payout_id__pay_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payout_id",
+            "required": true,
+            "schema": {
+              "title": "Payout Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutPaidIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pay Payout",
+        "tags": [
+          "admin:resellers"
+        ]
+      }
+    },
+    "/api/admin/resellers/payouts/{payout_id}/reject": {
+      "post": {
+        "operationId": "reject_payout_api_admin_resellers_payouts__payout_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "payout_id",
+            "required": true,
+            "schema": {
+              "title": "Payout Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutRejectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject Payout",
+        "tags": [
+          "admin:resellers"
+        ]
+      }
+    },
+    "/api/admin/resellers/program": {
+      "get": {
+        "operationId": "get_program_api_admin_resellers_program_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Program",
+        "tags": [
+          "admin:resellers"
+        ]
+      },
+      "put": {
+        "description": "Default commission per plan and the payout minimum. Applies to future sales.",
+        "operationId": "put_program_api_admin_resellers_program_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgramIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Program",
+        "tags": [
+          "admin:resellers"
+        ]
+      }
+    },
+    "/api/admin/resellers/sync": {
+      "post": {
+        "description": "Look for members who joined through a reseller invite, now.",
+        "operationId": "sync_now_api_admin_resellers_sync_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sync Now",
+        "tags": [
+          "admin:resellers"
+        ]
+      }
+    },
+    "/api/admin/resellers/{reseller_id}": {
+      "get": {
+        "operationId": "get_reseller_api_admin_resellers__reseller_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reseller_id",
+            "required": true,
+            "schema": {
+              "title": "Reseller Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResellerDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Reseller",
+        "tags": [
+          "admin:resellers"
+        ]
+      },
+      "patch": {
+        "operationId": "patch_reseller_api_admin_resellers__reseller_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reseller_id",
+            "required": true,
+            "schema": {
+              "title": "Reseller Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResellerPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResellerDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Reseller",
+        "tags": [
+          "admin:resellers"
+        ]
+      }
+    },
+    "/api/admin/resellers/{reseller_id}/invite": {
+      "post": {
+        "description": "Create the Discord invite, or replace it. Members already tracked stay tracked.",
+        "operationId": "new_invite_api_admin_resellers__reseller_id__invite_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reseller_id",
+            "required": true,
+            "schema": {
+              "title": "Reseller Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResellerDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "New Invite",
+        "tags": [
+          "admin:resellers"
+        ]
+      }
+    },
+    "/api/admin/resellers/{reseller_id}/payouts": {
+      "post": {
+        "description": "Open a payout on the reseller's behalf, under the same rules as their own request.",
+        "operationId": "open_payout_api_admin_resellers__reseller_id__payouts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reseller_id",
+            "required": true,
+            "schema": {
+              "title": "Reseller Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Payout",
+        "tags": [
+          "admin:resellers"
+        ]
+      }
+    },
+    "/api/admin/resellers/{reseller_id}/portal-key": {
+      "post": {
+        "description": "Issue a new private link. The previous one stops working.",
+        "operationId": "new_portal_key_api_admin_resellers__reseller_id__portal_key_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reseller_id",
+            "required": true,
+            "schema": {
+              "title": "Reseller Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "New Portal Key",
+        "tags": [
+          "admin:resellers"
+        ]
+      }
+    },
+    "/api/admin/resellers/{reseller_id}/referrals": {
+      "post": {
+        "description": "Put a customer under this reseller by hand. Affects future purchases.",
+        "operationId": "assign_customer_api_admin_resellers__reseller_id__referrals_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reseller_id",
+            "required": true,
+            "schema": {
+              "title": "Reseller Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferralIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResellerDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Assign Customer",
+        "tags": [
+          "admin:resellers"
+        ]
+      }
+    },
+    "/api/admin/resellers/{reseller_id}/sales": {
+      "post": {
+        "description": "Credit an existing transaction to this reseller, at their current rate.",
+        "operationId": "credit_sale_api_admin_resellers__reseller_id__sales_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reseller_id",
+            "required": true,
+            "schema": {
+              "title": "Reseller Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditSaleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResellerDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Credit Sale",
+        "tags": [
+          "admin:resellers"
+        ]
+      }
+    },
+    "/api/admin/resellers/{reseller_id}/sales/{sale_id}": {
+      "delete": {
+        "description": "Take back one commission. The customer's transaction is not changed.",
+        "operationId": "remove_sale_api_admin_resellers__reseller_id__sales__sale_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reseller_id",
+            "required": true,
+            "schema": {
+              "title": "Reseller Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sale_id",
+            "required": true,
+            "schema": {
+              "title": "Sale Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResellerDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Sale",
+        "tags": [
+          "admin:resellers"
         ]
       }
     },
@@ -2665,6 +4521,22 @@
               ],
               "title": "Redirect Uri"
             }
+          },
+          {
+            "in": "query",
+            "name": "ref",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ref"
+            }
           }
         ],
         "responses": {
@@ -2717,6 +4589,69 @@
         "summary": "Discord Login",
         "tags": [
           "discord"
+        ]
+      }
+    },
+    "/api/website/partner/me": {
+      "get": {
+        "operationId": "partner_me_api_website_partner_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Partner Me",
+        "tags": [
+          "partner"
+        ]
+      }
+    },
+    "/api/website/partner/payouts": {
+      "post": {
+        "description": "Ask for the whole balance to be paid out.",
+        "operationId": "partner_request_payout_api_website_partner_payouts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Partner Request Payout",
+        "tags": [
+          "partner"
         ]
       }
     },

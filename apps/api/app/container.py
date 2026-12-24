@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import Settings
 from app.core.logging import get_logger
 from app.integrations.binance import BinanceClient
+from app.integrations.discord_guild import DiscordGuild
 from app.integrations.keyauth import KeyAuthClient
 from app.integrations.keyauth_cache import KeyAuthStatsCache
 from app.integrations.notifications import DiscordNotifier
@@ -36,10 +37,11 @@ class PaymentContainer:
     notifier: DiscordNotifier
     verify_semaphore: asyncio.Semaphore
     warmup_task: asyncio.Task | None = None
+    guild: DiscordGuild | None = None  # None without a bot token; referrals then rely on ?ref=
 
 
 async def build_payment_container(
-    settings: Settings, sessionmaker: async_sessionmaker[AsyncSession]
+    settings: Settings, sessionmaker: async_sessionmaker[AsyncSession], guild: DiscordGuild | None = None
 ) -> PaymentContainer:
     # One pool each, shared by every payment collaborator.
     http_sync = httpx.Client(timeout=httpx.Timeout(10.0, connect=5.0))
@@ -56,6 +58,7 @@ async def build_payment_container(
         notifier=DiscordNotifier(settings, http_async),
         # Built here, not at import, so it binds to the running loop.
         verify_semaphore=asyncio.Semaphore(settings.verify_concurrency_limit),
+        guild=guild,
     )
     # Warm the stats cache in the background: awaiting it would let a KeyAuth
     # outage stop the whole app from booting. The handle is retained so the task

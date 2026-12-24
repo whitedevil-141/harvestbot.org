@@ -47,6 +47,8 @@ WEBSITE_ROUTES = {
     ("POST", "/api/website/payment/webhook"),
     # New: no legacy twin, nothing old calls it.
     ("GET", "/api/website/pricing"),
+    ("GET", "/api/website/partner/me"),
+    ("POST", "/api/website/partner/payouts"),
 }
 
 # Registered directly on the app rather than through a public router, so these
@@ -79,6 +81,22 @@ ADMIN_ROUTES = {
     ("GET", "/api/admin/system/binance"),
     ("GET", "/api/admin/settings/pricing"),
     ("PUT", "/api/admin/settings/pricing"),
+    ("GET", "/api/admin/resellers"),
+    ("POST", "/api/admin/resellers"),
+    ("GET", "/api/admin/resellers/program"),
+    ("PUT", "/api/admin/resellers/program"),
+    ("GET", "/api/admin/resellers/payouts"),
+    ("POST", "/api/admin/resellers/payouts/{payout_id}/pay"),
+    ("POST", "/api/admin/resellers/payouts/{payout_id}/reject"),
+    ("POST", "/api/admin/resellers/sync"),
+    ("GET", "/api/admin/resellers/{reseller_id}"),
+    ("PATCH", "/api/admin/resellers/{reseller_id}"),
+    ("POST", "/api/admin/resellers/{reseller_id}/invite"),
+    ("POST", "/api/admin/resellers/{reseller_id}/portal-key"),
+    ("POST", "/api/admin/resellers/{reseller_id}/referrals"),
+    ("POST", "/api/admin/resellers/{reseller_id}/sales"),
+    ("DELETE", "/api/admin/resellers/{reseller_id}/sales/{sale_id}"),
+    ("POST", "/api/admin/resellers/{reseller_id}/payouts"),
 }
 
 # Retired with the old admin model: the X-App-Secret-era endpoints and the

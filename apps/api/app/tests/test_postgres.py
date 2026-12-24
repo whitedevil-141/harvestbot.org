@@ -26,6 +26,8 @@ import pytest
 URL = os.environ.get("TEST_POSTGRES_URL", "")
 pytestmark = pytest.mark.skipif(not URL, reason="TEST_POSTGRES_URL not set")
 
+RESELLER_TABLES = {"resellers", "reseller_referrals", "reseller_commissions", "reseller_payouts"}
+
 API_DIR = Path(__file__).resolve().parents[2]
 
 PROD_SHAPE = """
@@ -137,6 +139,7 @@ async def test_migration_is_idempotent_and_reversible(fresh_db):
     await _migrate(fresh_db, "downgrade", "base")
     tables = {r["tablename"] for r in await conn.fetch("SELECT tablename FROM pg_tables WHERE schemaname='public'")}
     assert {"admin_users", "admin_sessions", "auth_attempts", "audit_log", "app_settings"}.isdisjoint(tables)
+    assert RESELLER_TABLES.isdisjoint(tables)
     # Payment data and the shared tables survive a downgrade.
     assert await conn.fetchval("SELECT count(*) FROM verified_payments") == 3
     await conn.close()
@@ -155,7 +158,7 @@ async def test_a_clean_database_gets_the_whole_schema(fresh_db):
         "audit_log",
         "app_settings",
         "alembic_version",
-    } <= tables
+    } | RESELLER_TABLES <= tables
     await conn.close()
 
 
@@ -177,7 +180,7 @@ async def test_new_tables_are_locked_away_from_the_public_api_roles(fresh_db):
     await conn.execute("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated")
     await _migrate(fresh_db)
 
-    for table in ("admin_users", "admin_sessions", "auth_attempts", "audit_log", "app_settings"):
+    for table in ("admin_users", "admin_sessions", "auth_attempts", "audit_log", "app_settings", *RESELLER_TABLES):
         assert await conn.fetchval("SELECT relrowsecurity FROM pg_class WHERE relname=$1", table) is True, table
         for role in ("anon", "authenticated"):
             assert await conn.fetchval("SELECT has_table_privilege($1, $2, 'SELECT')", role, table) is False, (
@@ -384,3 +387,91 @@ async def test_the_plain_sql_for_0002_matches_the_migration(fresh_db):
     assert cols == {"key", "value", "updated_at", "updated_by"}
     await conn.close()
     await _migrate(fresh_db)  # Alembic agrees it is already at head
+
+
+async def _shape(conn) -> list[tuple]:
+    """Everything about the reseller tables that two ways of building them could
+    get different: columns, constraints, indexes, access."""
+    tables = sorted(RESELLER_TABLES)
+    out = []
+    for query in (
+        "SELECT table_name, column_name, data_type, is_nullable, column_default, is_identity, "
+        "character_maximum_length, numeric_precision, numeric_scale "
+        "FROM information_schema.columns WHERE table_name = ANY($1) ORDER BY 1, 2",
+        "SELECT conrelid::regclass::text, conname::text, pg_get_constraintdef(oid) FROM pg_constraint "
+        "WHERE conrelid::regclass::text = ANY($1) ORDER BY 1, 2",
+        "SELECT tablename::text, indexname::text, indexdef FROM pg_indexes WHERE tablename = ANY($1) ORDER BY 1, 2",
+        "SELECT relname::text, relrowsecurity, has_table_privilege('anon', oid, 'SELECT') FROM pg_class "
+        "WHERE relname = ANY($1) ORDER BY 1",
+    ):
+        out += [tuple(r) for r in await conn.fetch(query, tables)]
+    return out
+
+
+async def test_the_plain_sql_for_0003_matches_the_migration(fresh_db):
+    admin = await asyncpg.connect(URL)
+    for role in ("anon", "authenticated"):
+        if not await admin.fetchval("SELECT 1 FROM pg_roles WHERE rolname=$1", role):
+            await admin.execute(f"CREATE ROLE {role} NOLOGIN")
+    await admin.close()
+
+    await _migrate(fresh_db)
+    conn = await _connect(fresh_db)
+    by_alembic = await _shape(conn)
+    await _migrate(fresh_db, "downgrade", "0002")
+
+    text = (API_DIR / "docs" / "prod_migration_0003.sql").read_text(encoding="utf-8")
+    await conn.execute(text)
+    await conn.execute(text)  # idempotent
+    assert await conn.fetchval("SELECT version_num FROM alembic_version") == "0003"
+    assert await _shape(conn) == by_alembic
+    await conn.close()
+
+
+async def test_reseller_money_holds_up_on_postgres(app_db, monkeypatch):
+    """The parts SQLite cannot vouch for: numeric sums, the savepoints behind
+    "first one wins", and two payout requests arriving at once."""
+    from types import SimpleNamespace
+
+    from app.core.config import get_settings
+    from app.db.models import Reseller
+    from app.db.session import create_engine, create_sessionmaker
+    from app.modules.payments import repo
+    from app.modules.resellers import service
+    from app.modules.resellers.attribution import find_referrer, record_sale
+
+    monkeypatch.setenv("DATABASE_URL", _dsn(app_db))
+    get_settings.cache_clear()
+    engine = create_engine(get_settings())
+    try:
+        sm = create_sessionmaker(engine)
+        async with sm() as db:
+            db.add(Reseller(id="r1", code="alice", name="Alice", rates={"lifetime": "33.33"}, portal_key_hash="h"))
+            await db.commit()
+
+        payments = SimpleNamespace(sessionmaker=sm, guild=None)
+        buyer = "100000000000000001"
+        referrer = await find_referrer(payments, buyer, "alice")
+        for tx in ("s-1", "s-2"):
+            assert await repo.claim(sm, [repo.Claim(tx, Decimal(25), "USDT", "TRX")])
+            await repo.finalize(sm, [tx], "KEY")
+        # The same sale reported twice, and two first purchases at the same time.
+        await asyncio.gather(*(record_sale(payments, referrer, tx) for tx in ("s-1", "s-2", "s-1")))
+
+        async with sm() as db:
+            stats = (await service.stats_for(db, ["r1"]))["r1"]
+        plan_share = (Decimal(25) * Decimal("33.33") / 100).quantize(Decimal("0.01"))
+        assert (stats.sales, stats.referrals, stats.balance) == (2, 1, plan_share * 2)
+
+        async def ask():
+            async with sm() as db:
+                try:
+                    return await service.request_payout(db, "r1", "BINANCE_PAY", "123456789")
+                except service.Conflict:
+                    return None
+
+        opened = [p for p in await asyncio.gather(*(ask() for _ in range(4))) if p]
+        assert len(opened) == 1 and opened[0].amount == plan_share * 2
+    finally:
+        await engine.dispose()
+        get_settings.cache_clear()

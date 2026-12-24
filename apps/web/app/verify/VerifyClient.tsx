@@ -15,6 +15,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { ENDPOINTS, apiUrl, discordCallbackUrl, discordLoginUrl } from "@/lib/api";
+import { getReferralCode } from "@/lib/referral";
 import {
   BINANCE_PAY_ID,
   LTC_ADDRESS,
@@ -176,6 +177,7 @@ export default function VerifyClient() {
       code: codeParam,
       redirectUri,
       returnUrl: resolveReturnUrl(),
+      ref: getReferralCode(),
     });
 
     let active = true;
@@ -352,7 +354,10 @@ export default function VerifyClient() {
 
     const trimmedExistingUsername = existingUsername.trim();
     const isExistingUser = Boolean(trimmedExistingUsername);
-    const payload: Record<string, string | string[]> = {};
+    // Only used to credit the reseller who sent this customer, if any.
+    const payload: Record<string, string | string[]> = { discord_id: storedDiscordId };
+    const referralCode = getReferralCode();
+    if (referralCode) payload.ref = referralCode;
 
     if (trimmedExistingUsername) {
       payload.existing_username = trimmedExistingUsername;

@@ -100,6 +100,15 @@ class Settings(BaseSettings):
     )
     discord_api_base: str = "https://discord.com/api"
 
+    # ---- Resellers ---------------------------------------------------------
+    # Public address of the website, used to build referral and partner links.
+    site_url: str = "https://harvestbot.org"
+    # Channel the reseller invites open. Blank = the server's system or rules channel.
+    discord_invite_channel_id: str = ""
+    # How often to look for members who joined through a reseller invite. 0 = never
+    # (they are still recognised when they connect Discord or buy).
+    reseller_sync_seconds: int = 300
+
     verify_timeout_seconds: float = 25.0
     verify_concurrency_limit: int = 20
 
@@ -143,6 +152,10 @@ class Settings(BaseSettings):
         return v.strip().lower() or "promo"
 
     # ---- derived -----------------------------------------------------------
+    @property
+    def discord_guild_configured(self) -> bool:
+        return bool(self.discord_bot_token and self.discord_guild_id)
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]

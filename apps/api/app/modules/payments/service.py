@@ -31,9 +31,11 @@ from app.core.concurrency import run_blocking
 from app.core.logging import get_logger
 from app.integrations.errors import GiftCardShortfallError
 from app.integrations.keyauth import KeyAuthRequestError
+from app.integrations.notifications import spawn
 from app.modules.payments import repo
 from app.modules.payments.plans import active_days_map, adjust_amount
 from app.modules.payments.schemas import MAX_GIFT_CARDS
+from app.modules.resellers.attribution import find_referrer, record_sale
 from app.modules.settings.service import sync_pricing_mode
 
 log = get_logger(__name__)
@@ -117,8 +119,14 @@ async def verify_payment_and_generate_key(
     redeem_codes: list[str] | None = None,
     coin: str | None = None,
     existing_username: str | None = None,
+    discord_id: str | None = None,
+    ref: str | None = None,
 ) -> dict[str, Any]:
-    """`payments` is the PaymentContainer holding sessionmaker / binance / keyauth."""
+    """`payments` is the PaymentContainer holding sessionmaker / binance / keyauth.
+
+    `discord_id` and `ref` only decide which reseller, if any, earns a
+    commission. They are the caller's claim and never affect the purchase.
+    """
     sm = payments.sessionmaker
     binance = payments.binance
     keyauth = payments.keyauth
@@ -162,6 +170,10 @@ async def verify_payment_and_generate_key(
         if verify_result.get("success") is not True:
             detail = verify_result.get("message") or verify_result.get("msg") or "User not found on KeyAuth server"
             raise HTTPException(404, f"Username verification failed: {detail}")
+
+    # Before the payment: once it completes, a first-time buyer is on record as
+    # an existing customer, whom no reseller can claim.
+    referrer = await find_referrer(payments, discord_id, ref)
 
     amount = 0
     redeemed: list[tuple[str, Decimal]] = []
@@ -363,6 +375,12 @@ async def verify_payment_and_generate_key(
             )
         except Exception:  # noqa: BLE001
             log.exception("reconciliation alert failed")
+
+    # In the background: the buyer must not wait for this, and a request that
+    # times out from here on must not take the reseller's commission with it.
+    # The first claim is the row that carries the amount.
+    if referrer is not None:
+        spawn(record_sale(payments, referrer, claimed[0]))
 
     transaction_id_out = None if is_order_ref else matched_tx
     source = "Binance Pay" if order_id else "Redeem Code" if gift_codes else f"{coin or asset or 'USDT'} Deposit"

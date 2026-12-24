@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from contextlib import asynccontextmanager
 
@@ -18,7 +19,9 @@ from app.core.logging import configure_logging, get_logger
 from app.core.rate_limit import RateLimitMiddleware
 from app.db.base import Base
 from app.db.session import create_engine, create_sessionmaker
+from app.integrations.discord_guild import DiscordGuild
 from app.integrations.notifications import DiscordNotifier, drain
+from app.modules.resellers.attribution import sync_forever
 from app.modules.settings.service import sync_pricing_mode
 from app.routing import include_legacy_aliases, include_routers
 
@@ -53,6 +56,13 @@ async def lifespan(app: FastAPI):
     app.state.payments = None
     app.state.notifier = None
     app.state.notifier_http = None
+    app.state.guild = None
+    app.state.guild_http = None
+    referral_sync: asyncio.Task | None = None
+
+    if settings.discord_guild_configured:
+        app.state.guild_http = httpx.AsyncClient(timeout=10.0)
+        app.state.guild = DiscordGuild(settings, app.state.guild_http)
 
     if settings.database_url:
         engine = create_engine(settings)
@@ -68,8 +78,12 @@ async def lifespan(app: FastAPI):
         await sync_pricing_mode(app.state.sessionmaker, force=True)
 
         if settings.payments_active:
-            app.state.payments = await build_payment_container(settings, app.state.sessionmaker)
+            app.state.payments = await build_payment_container(settings, app.state.sessionmaker, app.state.guild)
             app.state.notifier = app.state.payments.notifier
+        if app.state.guild is not None and settings.reseller_sync_seconds > 0:
+            referral_sync = asyncio.create_task(
+                sync_forever(app.state.sessionmaker, app.state.guild, settings.reseller_sync_seconds)
+            )
     else:
         log.warning("DATABASE_URL not set: admin and payment routes will answer 503")
 
@@ -88,11 +102,16 @@ async def lifespan(app: FastAPI):
         yield
     finally:
         log.info("shutting down")
+        if referral_sync is not None:
+            referral_sync.cancel()
+            await asyncio.gather(referral_sync, return_exceptions=True)
         if app.state.payments is not None:
             await shutdown_payment_container(app.state.payments)
         await drain()
         if app.state.notifier_http is not None:
             await app.state.notifier_http.aclose()
+        if app.state.guild_http is not None:
+            await app.state.guild_http.aclose()
         if app.state.engine is not None:
             await app.state.engine.dispose()
         shutdown_executor()

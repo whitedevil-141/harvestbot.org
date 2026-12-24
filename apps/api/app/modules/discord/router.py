@@ -12,6 +12,7 @@ from app.core.config import Settings, get_settings
 from app.core.logging import get_logger
 from app.db.session import get_session
 from app.modules.discord import repo
+from app.modules.resellers.attribution import record_login
 
 log = get_logger(__name__)
 
@@ -72,6 +73,7 @@ async def discord_login(settings: Settings = Depends(get_settings)) -> dict:
 async def discord_callback(
     code: str,
     redirect_uri: str | None = None,
+    ref: str | None = None,
     settings: Settings = Depends(get_settings),
     payments: PaymentContainer = Depends(get_payments),
     db: AsyncSession = Depends(get_session),
@@ -127,6 +129,10 @@ async def discord_callback(
             "Content-Type": "application/json",
         },
     )
+
+    # The identity is proven here, so a reseller's ?ref= can be written down now
+    # rather than hoping the same browser still carries it at checkout.
+    await record_login(payments, discord_id, username, ref)
 
     return {
         "status": "connected",

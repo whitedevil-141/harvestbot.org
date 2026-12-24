@@ -28,6 +28,18 @@ export type AdminSession = Schemas["SessionOut"];
 export type TotpSetup = Schemas["TotpSetupOut"];
 export type Pricing = Schemas["PricingOut"];
 export type PricingMode = Pricing["mode"];
+export type Reseller = Schemas["ResellerOut"];
+export type ResellerList = Schemas["ResellerListOut"];
+export type ResellerDetail = Schemas["ResellerDetail"];
+export type ResellerInput = Schemas["ResellerIn"];
+export type ResellerPatch = Schemas["ResellerPatch"];
+export type ResellerCreated = Schemas["ResellerCreated"];
+export type ResellerSale = Schemas["AdminSaleOut"];
+export type ResellerProgram = Schemas["ProgramOut"];
+export type ResellerPayout = Schemas["AdminPayoutOut"];
+export type PayoutStatus = ResellerPayout["status"];
+export type PayoutMethod = ResellerPayout["method"];
+export type PlanId = Schemas["PlanRate"]["plan_id"];
 
 export type TransactionQuery = NonNullable<operations["list_transactions_api_admin_transactions_get"]["parameters"]["query"]>;
 export type OverviewPeriod = NonNullable<
@@ -197,6 +209,40 @@ export const settings = {
   /** Takes effect for checkout immediately; recorded in the audit log. */
   setPricing: (mode: PricingMode, reason?: string) =>
     json<Pricing>("PUT", "/settings/pricing", { body: { mode, reason: reason || null } }),
+};
+
+const resellerPath = (id: string) => `/resellers/${encodeURIComponent(id)}`;
+
+export const resellers = {
+  list: () => json<ResellerList>("GET", "/resellers"),
+  get: (id: string) => json<ResellerDetail>("GET", resellerPath(id)),
+  create: (input: ResellerInput) => json<ResellerCreated>("POST", "/resellers", { body: input }),
+  update: (id: string, patch: ResellerPatch) => json<ResellerDetail>("PATCH", resellerPath(id), { body: patch }),
+
+  /** Creates the Discord role and invite, or replaces the invite. */
+  newInvite: (id: string) => json<ResellerDetail>("POST", `${resellerPath(id)}/invite`),
+  /** The old private link stops working. The new one is returned only here. */
+  newPortalLink: (id: string) => json<Schemas["PortalLinkOut"]>("POST", `${resellerPath(id)}/portal-key`),
+
+  assignCustomer: (id: string, discord_id: string) =>
+    json<ResellerDetail>("POST", `${resellerPath(id)}/referrals`, { body: { discord_id } }),
+  creditSale: (id: string, reference_id: string) =>
+    json<ResellerDetail>("POST", `${resellerPath(id)}/sales`, { body: { reference_id } }),
+  removeSale: (id: string, saleId: number) => json<ResellerDetail>("DELETE", `${resellerPath(id)}/sales/${saleId}`),
+
+  program: () => json<ResellerProgram>("GET", "/resellers/program"),
+  setProgram: (input: Schemas["ProgramIn"]) => json<ResellerProgram>("PUT", "/resellers/program", { body: input }),
+  sync: () => json<Schemas["SyncOut"]>("POST", "/resellers/sync"),
+
+  payouts: (payout_status?: PayoutStatus) =>
+    json<ResellerPayout[]>("GET", "/resellers/payouts", { query: { payout_status } }),
+  openPayout: (id: string, method: PayoutMethod, address: string) =>
+    json<Schemas["PayoutOut"]>("POST", `${resellerPath(id)}/payouts`, { body: { method, address } }),
+  /** Records a payment you have already sent. It does not send crypto. */
+  markPaid: (payoutId: number, tx_reference: string) =>
+    json<Schemas["PayoutOut"]>("POST", `/resellers/payouts/${payoutId}/pay`, { body: { tx_reference } }),
+  rejectPayout: (payoutId: number, reason: string) =>
+    json<Schemas["PayoutOut"]>("POST", `/resellers/payouts/${payoutId}/reject`, { body: { reason } }),
 };
 
 export const transactions = {
