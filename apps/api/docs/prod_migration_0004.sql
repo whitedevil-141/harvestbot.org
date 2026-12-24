@@ -1,6 +1,6 @@
 -- Plain SQL equivalent of alembic/versions/0004_reseller_codes.py.
 -- Additive and idempotent: safe to run more than once.
--- STATUS: NOT YET APPLIED to production.
+-- STATUS: APPLIED to production on 2026-12-24 via the Supabase connector (migration harvestbot_0004_reseller_codes).
 
 ALTER TABLE resellers ADD COLUMN IF NOT EXISTS old_codes json;
 
