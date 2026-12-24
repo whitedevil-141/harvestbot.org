@@ -119,7 +119,11 @@ Other running instances pick a change up within 10 seconds. If the table is miss
 ## Resellers
 
 Admins manage partners under Resellers in the dashboard. Each partner gets a website
-link (`/?ref=code`), a Discord invite and a private page (`/partner/#key=...`).
+link, a Discord invite and a private page (`/partner/#key=...`).
+
+- **One code.** The website link is `/?ref=<invite code>`. Discord picks the code, so a
+  reseller has no links until the invite exists. Invites never expire. Replacing one that
+  was deleted in Discord changes the code; links with the old one keep counting.
 
 - **Tracking by Discord invite.** Every reseller has their own Discord role with no
   permissions, and an invite that grants it. Discord gives the role on join, so the
@@ -136,7 +140,7 @@ link (`/?ref=code`), a Discord invite and a private page (`/partner/#key=...`).
 - **Payouts are sent by a person.** The API checks the address, reserves the balance and
   records the transaction hash. It never sends crypto.
 
-Needs migration 0003. For invites, the bot needs Create Invite and Manage Roles, and
+Needs migrations 0003 and 0004. For invites, the bot needs Create Invite and Manage Roles, and
 the Server Members intent to list joins before a purchase.
 
 ## Database changes

@@ -79,8 +79,15 @@
             "title": "Requested By"
           },
           "reseller_code": {
-            "title": "Reseller Code",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reseller Code"
           },
           "reseller_id": {
             "title": "Reseller Id",
@@ -744,8 +751,16 @@
         "description": "What a reseller sees about themselves. No customer identities.",
         "properties": {
           "code": {
-            "title": "Code",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shared by the Discord invite and the website link. None until the invite exists",
+            "title": "Code"
           },
           "invite_url": {
             "anyOf": [
@@ -808,8 +823,15 @@
             "type": "array"
           },
           "referral_url": {
-            "title": "Referral Url",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referral Url"
           },
           "sales": {
             "items": {
@@ -1480,18 +1502,6 @@
       },
       "ResellerIn": {
         "properties": {
-          "code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The ?ref= value. Made from the name when blank. Cannot change later.",
-            "title": "Code"
-          },
           "discord_id": {
             "anyOf": [
               {
@@ -1582,8 +1592,16 @@
       "ResellerOut": {
         "properties": {
           "code": {
-            "title": "Code",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shared by the Discord invite and the website link. None until the invite exists",
+            "title": "Code"
           },
           "created_at": {
             "format": "date-time",
@@ -1657,8 +1675,15 @@
             "type": "array"
           },
           "referral_url": {
-            "title": "Referral Url",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Referral Url"
           },
           "stats": {
             "$ref": "#/components/schemas/ResellerStats"

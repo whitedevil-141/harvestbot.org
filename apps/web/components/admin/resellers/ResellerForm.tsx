@@ -58,7 +58,7 @@ const filled = (rates: Rates) => Object.fromEntries(Object.entries(rates).filter
 
 type Common = { program: ResellerProgram; onClose: () => void };
 
-/** Create and edit share one form; the referral code can only be set at creation. */
+/** Create and edit share one form. */
 export function ResellerForm(
   props: Common &
     (
@@ -68,7 +68,6 @@ export function ResellerForm(
 ) {
   const { program, reseller, onClose } = props;
   const [name, setName] = useState(reseller?.name ?? "");
-  const [code, setCode] = useState("");
   const [discordId, setDiscordId] = useState(reseller?.discord_id ?? "");
   const [note, setNote] = useState(reseller?.note ?? "");
   const [rates, setRates] = useState<Rates>(
@@ -96,16 +95,6 @@ export function ResellerForm(
         autoFocus
         required
       />
-      {!reseller && (
-        <Input
-          label="Referral code (optional)"
-          hint="Used in their website link. Made from the name if blank, and cannot be changed later."
-          placeholder="proclash"
-          value={code}
-          maxLength={32}
-          onChange={(event) => setCode(event.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))}
-        />
-      )}
       <Input
         label="Their Discord user ID (optional)"
         hint="So purchases they make themselves earn no commission."
@@ -149,8 +138,8 @@ export function ResellerForm(
     <ActionModal
       title="Add reseller"
       confirmLabel="Create reseller"
-      valid={valid && (code === "" || code.length >= 3)}
-      run={() => resellers.create({ ...fields, code: code || null })}
+      valid={valid}
+      run={() => resellers.create(fields)}
       onDone={props.onDone}
       onClose={onClose}
     >
@@ -184,13 +173,16 @@ export function LinksModal({
       {created && (
         <>
           <p className="text-[13px] leading-relaxed text-adm-dim">
-            Send them these. The first two are for their audience, the private link is only for them.
+            {created.reseller.code
+              ? "Send them these. The first two are for their audience and share one code. The private link is only for them."
+              : "The private link is only for them."}
           </p>
-          <CopyLine label="Website link" value={created.reseller.referral_url} />
+          {created.reseller.referral_url && <CopyLine label="Website link" value={created.reseller.referral_url} />}
           {created.reseller.invite_url && <CopyLine label="Discord invite" value={created.reseller.invite_url} />}
           {created.invite_error && (
             <Alert tone="warn">
-              The Discord invite was not created. {created.invite_error} You can try again from their page.
+              The Discord invite was not created, so they have no links yet. {created.invite_error} You can try again from
+              their page.
             </Alert>
           )}
         </>

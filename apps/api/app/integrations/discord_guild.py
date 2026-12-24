@@ -69,7 +69,7 @@ class DiscordGuild:
         return role["id"]
 
     async def create_invite(self, role_id: str) -> str:
-        """A permanent, unlimited invite that grants `role_id`. Returns its code."""
+        """An invite that never expires, for any number of people, that grants `role_id`. Returns its code."""
         channel = self._channel_id or await self._default_channel()
         invite = await self._json(
             "POST",
@@ -81,6 +81,8 @@ class DiscordGuild:
         # members nobody could trace, so say so instead of handing it out.
         if all(r.get("id") != role_id for r in invite.get("roles") or []):
             raise DiscordError("Discord made an invite that does not give the tracking role, so it was not used.")
+        if invite.get("max_age") or invite.get("max_uses") or invite.get("expires_at"):
+            raise DiscordError("Discord made an invite that expires, so it was not used.")
         return invite["code"]
 
     async def _default_channel(self) -> str:

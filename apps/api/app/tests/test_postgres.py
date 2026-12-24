@@ -13,6 +13,7 @@ check constraint, key NOT NULL with no default), seeds rows, and migrates.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import subprocess
 import sys
@@ -408,7 +409,7 @@ async def _shape(conn) -> list[tuple]:
     return out
 
 
-async def test_the_plain_sql_for_0003_matches_the_migration(fresh_db):
+async def test_the_plain_sql_for_resellers_matches_the_migrations(fresh_db):
     admin = await asyncpg.connect(URL)
     for role in ("anon", "authenticated"):
         if not await admin.fetchval("SELECT 1 FROM pg_roles WHERE rolname=$1", role):
@@ -420,11 +421,33 @@ async def test_the_plain_sql_for_0003_matches_the_migration(fresh_db):
     by_alembic = await _shape(conn)
     await _migrate(fresh_db, "downgrade", "0002")
 
-    text = (API_DIR / "docs" / "prod_migration_0003.sql").read_text(encoding="utf-8")
-    await conn.execute(text)
-    await conn.execute(text)  # idempotent
-    assert await conn.fetchval("SELECT version_num FROM alembic_version") == "0003"
+    for version in ("0003", "0004"):
+        text = (API_DIR / "docs" / f"prod_migration_{version}.sql").read_text(encoding="utf-8")
+        await conn.execute(text)
+        await conn.execute(text)  # idempotent
+        assert await conn.fetchval("SELECT version_num FROM alembic_version") == version
     assert await _shape(conn) == by_alembic
+    await conn.close()
+
+
+@pytest.mark.parametrize("how", ["alembic", "plain sql"])
+async def test_0004_moves_existing_resellers_to_their_invite_code(fresh_db, how):
+    await _migrate(fresh_db, "upgrade", "0003")
+    conn = await _connect(fresh_db)
+    for rid, code, invite in (("1", "alice", "AbC123"), ("2", "bob", None)):
+        await conn.execute(
+            "INSERT INTO resellers (id, code, name, status, portal_key_hash, discord_invite_code, created_at) "
+            "VALUES ($1, $2, $2, 'active', $1, $3, now())",
+            *(rid, code, invite),
+        )
+    if how == "alembic":
+        await _migrate(fresh_db)
+    else:
+        text = (API_DIR / "docs" / "prod_migration_0004.sql").read_text(encoding="utf-8")
+        await conn.execute(text)
+        await conn.execute(text)
+    rows = await conn.fetch("SELECT code, old_codes FROM resellers ORDER BY id")
+    assert [(r["code"], json.loads(r["old_codes"] or "null")) for r in rows] == [("AbC123", ["alice"]), ("bob", None)]
     await conn.close()
 
 
