@@ -102,7 +102,8 @@ async def _resolve(sm: SessionFactory, guild: DiscordGuild | None, discord_id: s
 
     code = (ref or "").strip().lower()
     for reseller in resellers:
-        if code and reseller.code == code and reseller.discord_id != discord_id:
+        theirs = {c.lower() for c in (reseller.code, *(reseller.old_codes or []))}
+        if code in theirs and reseller.discord_id != discord_id:
             return Referrer(discord_id, reseller.id, REFERRAL_WEBSITE)
     return None
 

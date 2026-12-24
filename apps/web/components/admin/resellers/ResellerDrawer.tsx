@@ -126,12 +126,12 @@ export function ResellerDrawer({
               {r.note && <p className="text-[13px] whitespace-pre-wrap text-adm-dim">{r.note}</p>}
 
               <div className="space-y-3">
-                <CopyLine label="Website link" value={r.referral_url} />
+                {r.referral_url && <CopyLine label="Website link" value={r.referral_url} />}
                 {r.invite_url ? (
                   <CopyLine label="Discord invite" value={r.invite_url} />
                 ) : (
                   <Alert tone="warn">
-                    <p>No Discord invite yet, so people they send straight to Discord are not tracked.</p>
+                    <p>No links yet. Both use the code of their Discord invite, so create that first.</p>
                     <Button size="sm" className="mt-2" loading={inviting} onClick={makeInvite}>
                       Create invite
                     </Button>

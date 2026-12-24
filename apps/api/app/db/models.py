@@ -202,7 +202,11 @@ class Reseller(Base):
     __table_args__ = (CheckConstraint("status IN ('active','paused')", name="status_valid"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    code: Mapped[str] = mapped_column(String(32), unique=True)  # lowercase; the ?ref= value
+    #: The ?ref= value: always the Discord invite's own code, so a partner has one
+    #: code everywhere. Random and never shown until the invite exists.
+    code: Mapped[str] = mapped_column(String(32), unique=True)
+    #: Codes of replaced invites. Website links already published keep counting.
+    old_codes: Mapped[list | None] = mapped_column(JSON, nullable=True)
     name: Mapped[str] = mapped_column(String(80))
     status: Mapped[str] = mapped_column(String(16), default=RESELLER_ACTIVE)
     #: The reseller's own Discord account, so their own purchases earn nothing.

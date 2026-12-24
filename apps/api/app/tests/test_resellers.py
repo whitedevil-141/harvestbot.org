@@ -39,6 +39,7 @@ class FakeDiscord:
         self.members: dict[str, dict] = {}
         self.fail: dict[str, int] = {}  # path fragment -> status to answer with
         self.attach_roles = True
+        self.invite_extra: dict = {}
         self.oauth_user = {"id": BUYER, "username": "buyer"}
 
     def join(self, user_id: str, invite: str | None = None, *, bot: bool = False) -> None:
@@ -71,9 +72,11 @@ class FakeDiscord:
         if path == "/channels/55/invites":
             body = json.loads(request.content)
             assert (body["max_age"], body["max_uses"], body["unique"]) == (0, 0, True)
-            code = f"inv{len(self.invites) + 1}"
+            code = f"Inv{len(self.invites) + 1}"
             self.invites[code] = body["role_ids"] if self.attach_roles else []
-            return httpx.Response(200, json={"code": code, "roles": [{"id": r} for r in self.invites[code]]})
+            made = {"code": code, "max_age": 0, "max_uses": 0, "expires_at": None}
+            made["roles"] = [{"id": r} for r in self.invites[code]]
+            return httpx.Response(200, json=made | self.invite_extra)
         if path == "/guilds/77/members":
             after, limit = int(request.url.params["after"]), int(request.url.params["limit"])
             ids = sorted((i for i in self.members if int(i) > after), key=int)[:limit]
@@ -185,25 +188,36 @@ def world(app_env, db_path, monkeypatch):
 
 
 class TestCreating:
-    def test_a_reseller_gets_a_website_link_and_their_own_invite(self, world):
+    def test_the_website_link_and_the_invite_share_one_code(self, world):
         a, b = world.reseller("Alice Smith"), world.reseller("Alice Smith")
-        assert a["referral_url"] == "https://site.test/?ref=alice-smith"
-        assert a["invite_url"] == "https://discord.gg/inv1" and a["invite_error"] is None
-        assert b["code"] != a["code"] and b["invite_url"] != a["invite_url"]
+        assert (a["code"], a["invite_error"]) == ("Inv1", None)
+        assert a["invite_url"] == "https://discord.gg/Inv1"
+        assert a["referral_url"] == "https://site.test/?ref=Inv1"
+        assert b["code"] == "Inv2"
         assert list(world.discord.roles.values()) == ["Invited by Alice Smith"] * 2
 
-    def test_the_code_can_be_chosen_but_not_twice(self, world):
-        assert world.reseller(code="ProClash")["code"] == "proclash"
-        assert world.c.post(ADMIN, json={"name": "B", "code": "proclash"}).status_code == 409
-        assert world.c.post(ADMIN, json={"name": "B", "code": "no spaces"}).status_code == 422
+    def test_a_replaced_invite_changes_both_links_and_old_links_still_count(self, world):
+        world.set_rates()
+        a = world.reseller()
+        for code in ("Inv2", "Inv3"):
+            now = world.c.post(f"{ADMIN}/{a['id']}/invite").json()["reseller"]
+            assert (now["code"], now["referral_url"]) == (code, f"https://site.test/?ref={code}")
+            assert now["invite_url"] == f"https://discord.gg/{code}"
+        for n, code in enumerate(("Inv1", "Inv2", "Inv3")):
+            world.buy(str(300000000000000000 + n), ref=code)
+        assert world.stats(a)["sales"] == 3
 
-    def test_a_name_with_no_usable_letters_still_gets_a_code(self, world):
-        assert world.reseller("প্রো")["code"] == "partner"
+    @pytest.mark.parametrize("limit", [{"max_age": 604800}, {"max_uses": 1}, {"expires_at": "2030-01-01T00:00:00Z"}])
+    def test_an_invite_that_would_expire_is_never_handed_out(self, world, limit):
+        world.discord.invite_extra = limit
+        r = world.reseller()
+        assert r["invite_url"] is None and "expires" in r["invite_error"]
 
     def test_discord_being_down_keeps_the_reseller_and_retry_reuses_the_role(self, world):
         world.discord.fail = {"/invites": 403}
         r = world.reseller()
         assert r["invite_url"] is None and "Create Invite" in r["invite_error"]
+        assert r["code"] is None and r["referral_url"] is None  # no code to share yet
         assert world.c.post(f"{ADMIN}/{r['id']}/invite").status_code == 502
 
         world.discord.fail = {}
@@ -281,7 +295,7 @@ class TestWebsiteLink:
     def test_a_purchase_with_the_code_is_credited_and_remembered(self, world):
         world.set_rates()
         a, b = world.reseller("Alice"), world.reseller("Bob")
-        world.buy(BUYER, ref="ALICE ")  # case and spaces do not matter
+        world.buy(BUYER, ref="INV1 ")  # case and spaces do not matter
         world.buy(BUYER, ref=b["code"])  # the first reseller keeps the customer
         assert world.stats(a)["sales"] == 2 and world.stats(b)["sales"] == 0
 

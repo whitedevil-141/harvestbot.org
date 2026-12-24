@@ -9,7 +9,6 @@ commission was already paid out) and restoring it brings it back.
 from __future__ import annotations
 
 import hashlib
-import re
 import secrets
 from dataclasses import dataclass
 from decimal import Decimal
@@ -233,16 +232,6 @@ def _hash_key(key: str) -> str:
     return hashlib.sha256(key.encode()).hexdigest()
 
 
-async def _free_code(db: AsyncSession, name: str) -> str:
-    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:24].strip("-")
-    if len(base) < 3:
-        base = f"{base}-partner".strip("-")
-    code = base
-    while await db.scalar(select(Reseller.id).where(Reseller.code == code)):
-        code = f"{base}-{secrets.token_hex(2)}"
-    return code
-
-
 def _rates_json(rates: dict | None) -> dict[str, str]:
     return {plan: str(rate) for plan, rate in (rates or {}).items()}
 
@@ -251,7 +240,7 @@ async def create(db: AsyncSession, ctx: AdminContext, body: ResellerIn) -> tuple
     """Returns the reseller and their partner-page key, which is not stored."""
     key = secrets.token_urlsafe(32)
     reseller = Reseller(
-        code=body.code or await _free_code(db, body.name),
+        code=secrets.token_hex(12),  # until create_invite puts the real one in
         name=body.name,
         discord_id=body.discord_id,
         rates=_rates_json(body.rates),
@@ -260,11 +249,7 @@ async def create(db: AsyncSession, ctx: AdminContext, body: ResellerIn) -> tuple
         created_by=ctx.user.email,
     )
     db.add(reseller)
-    try:
-        await db.flush()
-    except IntegrityError:
-        await db.rollback()
-        raise Conflict("That referral code is already taken") from None
+    await db.flush()
     _audit(
         db,
         ctx,
@@ -272,7 +257,6 @@ async def create(db: AsyncSession, ctx: AdminContext, body: ResellerIn) -> tuple
         reseller.id,
         after={
             "name": reseller.name,
-            "code": reseller.code,
             "discord_id": reseller.discord_id,
             "rates": reseller.rates,
         },
@@ -302,7 +286,8 @@ async def update(db: AsyncSession, ctx: AdminContext, reseller_id: str, body: Re
 
 
 async def create_invite(db: AsyncSession, ctx: AdminContext, reseller: Reseller, guild: DiscordGuild | None) -> None:
-    """Give the reseller their Discord role and invite. Raises DiscordError.
+    """Give the reseller their Discord role and invite, whose code also becomes
+    their website code. Raises DiscordError.
 
     The role is saved as soon as it exists, so a retry after a failed invite
     reuses it instead of leaving unused roles behind in the server.
@@ -322,7 +307,9 @@ async def create_invite(db: AsyncSession, ctx: AdminContext, reseller: Reseller,
         before={"invite": reseller.discord_invite_code},
         after={"invite": code, "role_id": role},
     )
-    reseller.discord_invite_code = code
+    if reseller.discord_invite_code:
+        reseller.old_codes = [*(reseller.old_codes or []), reseller.discord_invite_code]
+    reseller.discord_invite_code = reseller.code = code
     await db.commit()
 
 
@@ -447,7 +434,7 @@ async def request_payout(
         audit.record(
             db,
             action="reseller.payout.request",
-            actor_email=f"reseller:{reseller.code}",
+            actor_email=f"reseller:{reseller.name}",
             entity_type="reseller",
             entity_id=reseller.id,
             after=details,

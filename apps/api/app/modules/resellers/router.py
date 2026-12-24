@@ -93,8 +93,9 @@ def _stats(s: service.Stats) -> ResellerStats:
     return ResellerStats(**vars(s), balance=s.balance)
 
 
-def _referral_url(settings: Settings, reseller: Reseller) -> str:
-    return f"{settings.site_url.rstrip('/')}/?ref={reseller.code}"
+def _referral_url(settings: Settings, reseller: Reseller) -> str | None:
+    """None until the invite exists: both links carry the invite's code."""
+    return f"{settings.site_url.rstrip('/')}/?ref={reseller.code}" if reseller.discord_invite_code else None
 
 
 def _portal_url(settings: Settings, key: str) -> str:
@@ -109,7 +110,7 @@ def _invite_url(reseller: Reseller) -> str | None:
 def _reseller(settings: Settings, program: Program, r: Reseller, s: service.Stats) -> ResellerOut:
     return ResellerOut(
         id=r.id,
-        code=r.code,
+        code=r.discord_invite_code,
         name=r.name,
         status=r.status,
         discord_id=r.discord_id,
@@ -156,7 +157,7 @@ def _admin_payout(row: service.PayoutRow) -> AdminPayoutOut:
         **_payout(row.payout),
         reseller_id=row.reseller.id,
         reseller_name=row.reseller.name,
-        reseller_code=row.reseller.code,
+        reseller_code=row.reseller.discord_invite_code,
         requested_by=row.payout.requested_by,
         resolved_by=row.payout.resolved_by,
         address_changed=row.address_changed,
@@ -437,7 +438,7 @@ async def _partner_out(db: AsyncSession, settings: Settings, r: Reseller) -> Par
     program = await read_program(db)
     return PartnerOut(
         name=r.name,
-        code=r.code,
+        code=r.discord_invite_code,
         status=r.status,
         referral_url=_referral_url(settings, r),
         invite_url=_invite_url(r),
@@ -478,6 +479,6 @@ async def partner_request_payout(
         "Reseller Payout Requested",
         "Open Resellers, then Payouts, in the dashboard to pay it.",
         payout,
-        f"{reseller.name} ({reseller.code})",
+        reseller.name,
     )
     return await _partner_out(db, settings, reseller)

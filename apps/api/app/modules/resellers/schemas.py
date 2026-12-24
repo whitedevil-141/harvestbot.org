@@ -63,28 +63,17 @@ class ProgramIn(BaseModel):
 
 class ResellerIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    code: str | None = Field(None, description="The ?ref= value. Made from the name when blank. Cannot change later.")
     discord_id: str | None = None
     rates: dict[PlanId, Percent] = Field(default_factory=dict, description="Only plans that differ from the default")
     note: str | None = Field(None, max_length=1000)
 
-    _blank = field_validator("code", "discord_id", "note", mode="before")(_blank_to_none)
+    _blank = field_validator("discord_id", "note", mode="before")(_blank_to_none)
     _check_discord_id = field_validator("discord_id")(_discord_id)
 
     @field_validator("name", mode="before")
     @classmethod
     def _strip(cls, v: object) -> object:
         return v.strip() if isinstance(v, str) else v
-
-    @field_validator("code")
-    @classmethod
-    def _code(cls, v: str | None) -> str | None:
-        if v is None:
-            return None
-        v = v.lower()
-        if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{2,31}", v):
-            raise ValueError("use 3 to 32 letters, digits, - or _")
-        return v
 
 
 class ResellerPatch(BaseModel):
@@ -113,14 +102,16 @@ class ResellerStats(BaseModel):
 
 class ResellerOut(BaseModel):
     id: str
-    code: str
+    code: str | None = Field(
+        description="Shared by the Discord invite and the website link. None until the invite exists"
+    )
     name: str
     status: Status
     discord_id: str | None
     rates: list[PlanRate]
     custom_rates: dict[str, float]
     note: str | None
-    referral_url: str
+    referral_url: str | None
     invite_url: str | None
     created_at: datetime
     created_by: str | None
@@ -175,7 +166,7 @@ class PayoutOut(BaseModel):
 class AdminPayoutOut(PayoutOut):
     reseller_id: str
     reseller_name: str
-    reseller_code: str
+    reseller_code: str | None
     requested_by: str | None  # the admin who opened it; None = the reseller asked
     resolved_by: str | None
     address_changed: bool  # differs from where the last paid payout went
@@ -252,9 +243,11 @@ class PartnerOut(BaseModel):
     """What a reseller sees about themselves. No customer identities."""
 
     name: str
-    code: str
+    code: str | None = Field(
+        description="Shared by the Discord invite and the website link. None until the invite exists"
+    )
     status: Status
-    referral_url: str
+    referral_url: str | None
     invite_url: str | None
     rates: list[PlanRate]
     min_payout: float

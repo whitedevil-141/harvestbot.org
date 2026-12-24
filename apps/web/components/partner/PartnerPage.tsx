@@ -135,7 +135,8 @@ function Dashboard({ data, partnerKey, onUpdate }: { data: Partner; partnerKey: 
       <Panel title="Your links" description="Purchases by people who arrive through either one earn you commission, including when they renew.">
         <div className="space-y-4">
           {data.invite_url && <CopyLine label="Discord invite" value={data.invite_url} />}
-          <CopyLine label="Website link" value={data.referral_url} />
+          {data.referral_url && <CopyLine label="Website link" value={data.referral_url} />}
+          {!data.referral_url && <p className="text-[13px] text-adm-dim">Your links are not ready yet. Ask us to create them.</p>}
         </div>
       </Panel>
 

@@ -875,7 +875,7 @@ export interface components {
             /** Requested By */
             requested_by: string | null;
             /** Reseller Code */
-            reseller_code: string;
+            reseller_code: string | null;
             /** Reseller Id */
             reseller_id: string;
             /** Reseller Name */
@@ -1087,8 +1087,11 @@ export interface components {
          * @description What a reseller sees about themselves. No customer identities.
          */
         PartnerOut: {
-            /** Code */
-            code: string;
+            /**
+             * Code
+             * @description Shared by the Discord invite and the website link. None until the invite exists
+             */
+            code: string | null;
             /** Invite Url */
             invite_url: string | null;
             /** Min Payout */
@@ -1104,7 +1107,7 @@ export interface components {
             /** Rates */
             rates: components["schemas"]["PlanRate"][];
             /** Referral Url */
-            referral_url: string;
+            referral_url: string | null;
             /** Sales */
             sales: components["schemas"]["SaleOut"][];
             stats: components["schemas"]["ResellerStats"];
@@ -1341,11 +1344,6 @@ export interface components {
         };
         /** ResellerIn */
         ResellerIn: {
-            /**
-             * Code
-             * @description The ?ref= value. Made from the name when blank. Cannot change later.
-             */
-            code?: string | null;
             /** Discord Id */
             discord_id?: string | null;
             /** Name */
@@ -1371,8 +1369,11 @@ export interface components {
         };
         /** ResellerOut */
         ResellerOut: {
-            /** Code */
-            code: string;
+            /**
+             * Code
+             * @description Shared by the Discord invite and the website link. None until the invite exists
+             */
+            code: string | null;
             /**
              * Created At
              * Format: date-time
@@ -1397,7 +1398,7 @@ export interface components {
             /** Rates */
             rates: components["schemas"]["PlanRate"][];
             /** Referral Url */
-            referral_url: string;
+            referral_url: string | null;
             stats: components["schemas"]["ResellerStats"];
             /**
              * Status
