@@ -232,6 +232,257 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/resellers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Resellers */
+        get: operations["list_resellers_api_admin_resellers_get"];
+        put?: never;
+        /** Create Reseller */
+        post: operations["create_reseller_api_admin_resellers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/resellers/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Payouts */
+        get: operations["list_payouts_api_admin_resellers_payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/resellers/payouts/{payout_id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay Payout
+         * @description Record that the crypto has been sent. This does not send anything itself.
+         */
+        post: operations["pay_payout_api_admin_resellers_payouts__payout_id__pay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/resellers/payouts/{payout_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Payout */
+        post: operations["reject_payout_api_admin_resellers_payouts__payout_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/resellers/program": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Program */
+        get: operations["get_program_api_admin_resellers_program_get"];
+        /**
+         * Put Program
+         * @description Default commission per plan and the payout minimum. Applies to future sales.
+         */
+        put: operations["put_program_api_admin_resellers_program_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/resellers/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Now
+         * @description Look for members who joined through a reseller invite, now.
+         */
+        post: operations["sync_now_api_admin_resellers_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/resellers/{reseller_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Reseller */
+        get: operations["get_reseller_api_admin_resellers__reseller_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Reseller */
+        patch: operations["patch_reseller_api_admin_resellers__reseller_id__patch"];
+        trace?: never;
+    };
+    "/api/admin/resellers/{reseller_id}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Invite
+         * @description Create the Discord invite, or replace it. Members already tracked stay tracked.
+         */
+        post: operations["new_invite_api_admin_resellers__reseller_id__invite_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/resellers/{reseller_id}/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Payout
+         * @description Open a payout on the reseller's behalf, under the same rules as their own request.
+         */
+        post: operations["open_payout_api_admin_resellers__reseller_id__payouts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/resellers/{reseller_id}/portal-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * New Portal Key
+         * @description Issue a new private link. The previous one stops working.
+         */
+        post: operations["new_portal_key_api_admin_resellers__reseller_id__portal_key_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/resellers/{reseller_id}/referrals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assign Customer
+         * @description Put a customer under this reseller by hand. Affects future purchases.
+         */
+        post: operations["assign_customer_api_admin_resellers__reseller_id__referrals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/resellers/{reseller_id}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Credit Sale
+         * @description Credit an existing transaction to this reseller, at their current rate.
+         */
+        post: operations["credit_sale_api_admin_resellers__reseller_id__sales_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/resellers/{reseller_id}/sales/{sale_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Sale
+         * @description Take back one commission. The customer's transaction is not changed.
+         */
+        delete: operations["remove_sale_api_admin_resellers__reseller_id__sales__sale_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/settings/pricing": {
         parameters: {
             query?: never;
@@ -424,6 +675,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/website/partner/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Partner Me */
+        get: operations["partner_me_api_website_partner_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/website/partner/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Partner Request Payout
+         * @description Ask for the whole balance to be paid out.
+         */
+        post: operations["partner_request_payout_api_website_partner_payouts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/website/payment/webhook": {
         parameters: {
             query?: never;
@@ -562,6 +850,74 @@ export interface components {
             /** Totp Enabled */
             totp_enabled: boolean;
         };
+        /** AdminPayoutOut */
+        AdminPayoutOut: {
+            /** Address */
+            address: string;
+            /** Address Changed */
+            address_changed: boolean;
+            /** Amount */
+            amount: number;
+            /** Id */
+            id: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "TRX" | "LTC" | "BINANCE_PAY";
+            /** Note */
+            note: string | null;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Requested By */
+            requested_by: string | null;
+            /** Reseller Code */
+            reseller_code: string;
+            /** Reseller Id */
+            reseller_id: string;
+            /** Reseller Name */
+            reseller_name: string;
+            /** Resolved At */
+            resolved_at: string | null;
+            /** Resolved By */
+            resolved_by: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "requested" | "paid" | "rejected";
+            /** Tx Reference */
+            tx_reference: string | null;
+        };
+        /** AdminSaleOut */
+        AdminSaleOut: {
+            /** Commission */
+            commission: number;
+            /** Counted */
+            counted: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Discord Id */
+            discord_id: string | null;
+            /** Id */
+            id: number;
+            /** Plan */
+            plan: string;
+            /** Rate Pct */
+            rate_pct: number;
+            /** Reference Id */
+            reference_id: string;
+            /** Sale Amount */
+            sale_amount: number;
+            /** Username */
+            username: string | null;
+        };
         /** AuditEntryOut */
         AuditEntryOut: {
             /** Action */
@@ -618,6 +974,11 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** CreditSaleIn */
+        CreditSaleIn: {
+            /** Reference Id */
+            reference_id: string;
         };
         /** GlobalResourcesOut */
         GlobalResourcesOut: {
@@ -721,6 +1082,94 @@ export interface components {
             this_month: number;
             top_plan: components["schemas"]["TopPlan"] | null;
         };
+        /**
+         * PartnerOut
+         * @description What a reseller sees about themselves. No customer identities.
+         */
+        PartnerOut: {
+            /** Code */
+            code: string;
+            /** Invite Url */
+            invite_url: string | null;
+            /** Min Payout */
+            min_payout: number;
+            /** Name */
+            name: string;
+            /** Payout Address */
+            payout_address: string | null;
+            /** Payout Method */
+            payout_method: ("TRX" | "LTC" | "BINANCE_PAY") | null;
+            /** Payouts */
+            payouts: components["schemas"]["PayoutOut"][];
+            /** Rates */
+            rates: components["schemas"]["PlanRate"][];
+            /** Referral Url */
+            referral_url: string;
+            /** Sales */
+            sales: components["schemas"]["SaleOut"][];
+            stats: components["schemas"]["ResellerStats"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "paused";
+        };
+        /** PayoutIn */
+        PayoutIn: {
+            /** Address */
+            address: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "TRX" | "LTC" | "BINANCE_PAY";
+        };
+        /** PayoutOut */
+        PayoutOut: {
+            /** Address */
+            address: string;
+            /** Amount */
+            amount: number;
+            /** Id */
+            id: number;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "TRX" | "LTC" | "BINANCE_PAY";
+            /** Note */
+            note: string | null;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "requested" | "paid" | "rejected";
+            /** Tx Reference */
+            tx_reference: string | null;
+        };
+        /** PayoutPaidIn */
+        PayoutPaidIn: {
+            /**
+             * Tx Reference
+             * @description Transaction hash or Binance order id
+             */
+            tx_reference: string;
+        };
+        /** PayoutRejectIn */
+        PayoutRejectIn: {
+            /**
+             * Reason
+             * @description Shown to the reseller
+             */
+            reason: string;
+        };
         /** PlanPriceOut */
         PlanPriceOut: {
             /** Days */
@@ -735,6 +1184,27 @@ export interface components {
             original_price: number;
             /** Price */
             price: number;
+        };
+        /** PlanRate */
+        PlanRate: {
+            /** Commission */
+            commission: number;
+            /** Label */
+            label: string;
+            /**
+             * Plan Id
+             * @enum {string}
+             */
+            plan_id: "7d" | "15d" | "30d" | "lifetime";
+            /** Price */
+            price: number;
+            /** Rate Pct */
+            rate_pct: number;
+        };
+        /** PortalLinkOut */
+        PortalLinkOut: {
+            /** Portal Url */
+            portal_url: string;
         };
         /** PricingIn */
         PricingIn: {
@@ -786,6 +1256,26 @@ export interface components {
             /** Updated By */
             updated_by: string | null;
         };
+        /** ProgramIn */
+        ProgramIn: {
+            /** Min Payout */
+            min_payout: number | string;
+            /** Rates */
+            rates: {
+                [key: string]: number | string;
+            };
+        };
+        /** ProgramOut */
+        ProgramOut: {
+            /** Configured */
+            configured: boolean;
+            /** Discord Ready */
+            discord_ready: boolean;
+            /** Min Payout */
+            min_payout: number;
+            /** Rates */
+            rates: components["schemas"]["PlanRate"][];
+        };
         /**
          * PublicPricingOut
          * @description What the storefront needs to show prices that match what is accepted.
@@ -798,6 +1288,179 @@ export interface components {
             mode: "promo" | "regular" | "both";
             /** Plans */
             plans: components["schemas"]["PlanPriceOut"][];
+        };
+        /** ReferralIn */
+        ReferralIn: {
+            /** Discord Id */
+            discord_id: string;
+        };
+        /** ReferralOut */
+        ReferralOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Discord Id */
+            discord_id: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "discord_invite" | "website" | "manual";
+            /** Username */
+            username: string | null;
+        };
+        /** ResellerCreated */
+        ResellerCreated: {
+            /**
+             * Invite Error
+             * @description Why the Discord invite could not be created, if it was not
+             */
+            invite_error?: string | null;
+            /**
+             * Portal Url
+             * @description The partner's private page. Shown once: only a hash is stored.
+             */
+            portal_url: string;
+            reseller: components["schemas"]["ResellerOut"];
+        };
+        /** ResellerDetail */
+        ResellerDetail: {
+            /** Payout Address */
+            payout_address: string | null;
+            /** Payout Method */
+            payout_method: ("TRX" | "LTC" | "BINANCE_PAY") | null;
+            /** Payouts */
+            payouts: components["schemas"]["AdminPayoutOut"][];
+            /** Referrals */
+            referrals: components["schemas"]["ReferralOut"][];
+            reseller: components["schemas"]["ResellerOut"];
+            /** Sales */
+            sales: components["schemas"]["AdminSaleOut"][];
+        };
+        /** ResellerIn */
+        ResellerIn: {
+            /**
+             * Code
+             * @description The ?ref= value. Made from the name when blank. Cannot change later.
+             */
+            code?: string | null;
+            /** Discord Id */
+            discord_id?: string | null;
+            /** Name */
+            name: string;
+            /** Note */
+            note?: string | null;
+            /**
+             * Rates
+             * @description Only plans that differ from the default
+             */
+            rates?: {
+                [key: string]: number | string;
+            };
+        };
+        /** ResellerListOut */
+        ResellerListOut: {
+            /** Items */
+            items: components["schemas"]["ResellerOut"][];
+            /** Open Payouts */
+            open_payouts: number;
+            /** Owed */
+            owed: number;
+        };
+        /** ResellerOut */
+        ResellerOut: {
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Custom Rates */
+            custom_rates: {
+                [key: string]: number;
+            };
+            /** Discord Id */
+            discord_id: string | null;
+            /** Id */
+            id: string;
+            /** Invite Url */
+            invite_url: string | null;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string | null;
+            /** Rates */
+            rates: components["schemas"]["PlanRate"][];
+            /** Referral Url */
+            referral_url: string;
+            stats: components["schemas"]["ResellerStats"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "paused";
+        };
+        /**
+         * ResellerPatch
+         * @description Only the fields that are sent change.
+         */
+        ResellerPatch: {
+            /** Discord Id */
+            discord_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Rates */
+            rates?: {
+                [key: string]: number | string;
+            } | null;
+            /** Status */
+            status?: ("active" | "paused") | null;
+        };
+        /** ResellerStats */
+        ResellerStats: {
+            /** Balance */
+            balance: number;
+            /** Earned */
+            earned: number;
+            /** Paid Out */
+            paid_out: number;
+            /** Referrals */
+            referrals: number;
+            /** Referrals Discord */
+            referrals_discord: number;
+            /** Requested */
+            requested: number;
+            /** Sales */
+            sales: number;
+            /** Sales Amount */
+            sales_amount: number;
+        };
+        /** SaleOut */
+        SaleOut: {
+            /** Commission */
+            commission: number;
+            /** Counted */
+            counted: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Plan */
+            plan: string;
+            /** Rate Pct */
+            rate_pct: number;
+            /** Sale Amount */
+            sale_amount: number;
         };
         /** SeriesPoint */
         SeriesPoint: {
@@ -836,6 +1499,11 @@ export interface components {
             last_seen_at: string;
             /** User Agent */
             user_agent: string | null;
+        };
+        /** SyncOut */
+        SyncOut: {
+            /** Added */
+            added: number;
         };
         /** TopPlan */
         TopPlan: {
@@ -959,6 +1627,11 @@ export interface components {
         VerifyPaymentIn: {
             /** Coin */
             coin?: string | null;
+            /**
+             * Discord Id
+             * @description The buyer's Discord ID, if connected
+             */
+            discord_id?: unknown;
             /** Existing Username */
             existing_username?: string | null;
             /** Order Id */
@@ -970,6 +1643,11 @@ export interface components {
              * @description Up to 3 gift card codes whose values are summed.
              */
             redeem_codes?: string[] | null;
+            /**
+             * Ref
+             * @description Reseller code the visitor arrived with
+             */
+            ref?: unknown;
             /** Tx Id */
             tx_id?: string | null;
         };
@@ -1356,6 +2034,498 @@ export interface operations {
             };
         };
     };
+    list_resellers_api_admin_resellers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerListOut"];
+                };
+            };
+        };
+    };
+    create_reseller_api_admin_resellers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResellerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_payouts_api_admin_resellers_payouts_get: {
+        parameters: {
+            query?: {
+                payout_status?: ("requested" | "paid" | "rejected") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPayoutOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_payout_api_admin_resellers_payouts__payout_id__pay_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutPaidIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_payout_api_admin_resellers_payouts__payout_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payout_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutRejectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_program_api_admin_resellers_program_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramOut"];
+                };
+            };
+        };
+    };
+    put_program_api_admin_resellers_program_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgramIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_now_api_admin_resellers_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncOut"];
+                };
+            };
+        };
+    };
+    get_reseller_api_admin_resellers__reseller_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reseller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_reseller_api_admin_resellers__reseller_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reseller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResellerPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_invite_api_admin_resellers__reseller_id__invite_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reseller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_payout_api_admin_resellers__reseller_id__payouts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reseller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    new_portal_key_api_admin_resellers__reseller_id__portal_key_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reseller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_customer_api_admin_resellers__reseller_id__referrals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reseller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferralIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    credit_sale_api_admin_resellers__reseller_id__sales_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reseller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditSaleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_sale_api_admin_resellers__reseller_id__sales__sale_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reseller_id: string;
+                sale_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_pricing_api_admin_settings_pricing_get: {
         parameters: {
             query?: never;
@@ -1676,6 +2846,7 @@ export interface operations {
             query: {
                 code: string;
                 redirect_uri?: string | null;
+                ref?: string | null;
             };
             header?: never;
             path?: never;
@@ -1723,6 +2894,59 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    partner_me_api_website_partner_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerOut"];
+                };
+            };
+        };
+    };
+    partner_request_payout_api_website_partner_payouts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

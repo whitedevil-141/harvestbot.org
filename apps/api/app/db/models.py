@@ -13,6 +13,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     Boolean,
     CheckConstraint,
     ForeignKey,
@@ -173,3 +174,124 @@ class AppSetting(Base):
     value: Mapped[str] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(TZDateTime, default=utcnow, onupdate=utcnow)
     updated_by: Mapped[str | None] = mapped_column(String(320), nullable=True)
+
+
+# --- resellers --------------------------------------------------------------
+#
+# All of this lives in new tables. Nothing is added to verified_payments or
+# discord_users, so checkout keeps working on a database that has not run
+# migration 0003 yet.
+
+RESELLER_ACTIVE = "active"
+RESELLER_PAUSED = "paused"  # links stop earning; the balance stays payable
+
+REFERRAL_DISCORD = "discord_invite"
+REFERRAL_WEBSITE = "website"
+REFERRAL_MANUAL = "manual"
+
+PAYOUT_REQUESTED = "requested"
+PAYOUT_PAID = "paid"
+PAYOUT_REJECTED = "rejected"
+
+
+class Reseller(Base):
+    """A partner who brings in customers for a commission. Never deleted, only
+    paused: their sales and payouts are financial records."""
+
+    __tablename__ = "resellers"
+    __table_args__ = (CheckConstraint("status IN ('active','paused')", name="status_valid"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    code: Mapped[str] = mapped_column(String(32), unique=True)  # lowercase; the ?ref= value
+    name: Mapped[str] = mapped_column(String(80))
+    status: Mapped[str] = mapped_column(String(16), default=RESELLER_ACTIVE)
+    #: The reseller's own Discord account, so their own purchases earn nothing.
+    discord_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    #: plan id -> percent, only for plans that differ from the program default.
+    rates: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    #: SHA-256 of the partner-page key. The key itself is shown once.
+    portal_key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    #: The invite grants this role on join; holding it is what identifies who
+    #: brought a member in (see modules/resellers/attribution.py).
+    discord_role_id: Mapped[str | None] = mapped_column(String(32), unique=True, nullable=True)
+    discord_invite_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    #: Where the last payout request asked to be paid, to prefill the next one.
+    payout_method: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    payout_address: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime, default=utcnow)
+    created_by: Mapped[str | None] = mapped_column(String(320), nullable=True)
+
+
+class ResellerReferral(Base):
+    """Which reseller brought a customer in. The primary key makes it permanent
+    and exclusive: the first reseller recorded for a Discord account keeps it."""
+
+    __tablename__ = "reseller_referrals"
+    __table_args__ = (
+        Index("ix_reseller_referrals_reseller_id", "reseller_id"),
+        CheckConstraint("source IN ('discord_invite','website','manual')", name="source_valid"),
+    )
+
+    discord_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    reseller_id: Mapped[str] = mapped_column(ForeignKey("resellers.id"))
+    source: Mapped[str] = mapped_column(String(16))
+    username: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime, default=utcnow)
+
+
+class ResellerCommission(Base):
+    """One credited sale. The rate and amount are frozen at the time of sale, so
+    changing a rate never rewrites what was already earned.
+
+    Whether it counts is decided by the payment's own status, so removing a
+    transaction takes its commission back and restoring it returns it.
+    """
+
+    __tablename__ = "reseller_commissions"
+    __table_args__ = (Index("ix_reseller_commissions_reseller_id", "reseller_id"),)
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
+    reseller_id: Mapped[str] = mapped_column(ForeignKey("resellers.id"))
+    #: verified_payments.id. Not a foreign key: that table is shared with other
+    #: clients and a constraint would change what they may do with it.
+    payment_id: Mapped[int] = mapped_column(BigInteger, unique=True)
+    discord_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    plan_id: Mapped[str] = mapped_column(String(16))
+    sale_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    rate_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    created_at: Mapped[datetime] = mapped_column(TZDateTime, default=utcnow)
+
+
+class ResellerPayout(Base):
+    __tablename__ = "reseller_payouts"
+    __table_args__ = (
+        CheckConstraint("status IN ('requested','paid','rejected')", name="status_valid"),
+        CheckConstraint("amount > 0", name="amount_positive"),
+        Index("ix_reseller_payouts_reseller_id", "reseller_id"),
+        # At most one open request each. The database decides, so two requests
+        # racing each other cannot both reserve the same balance.
+        Index(
+            "uq_reseller_payouts_one_open",
+            "reseller_id",
+            unique=True,
+            postgresql_where=text("status = 'requested'"),
+            sqlite_where=text("status = 'requested'"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
+    reseller_id: Mapped[str] = mapped_column(ForeignKey("resellers.id"))
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    method: Mapped[str] = mapped_column(String(16))
+    address: Mapped[str] = mapped_column(String(128))
+    status: Mapped[str] = mapped_column(String(16), default=PAYOUT_REQUESTED)
+    requested_at: Mapped[datetime] = mapped_column(TZDateTime, default=utcnow)
+    #: The admin who opened it, or NULL when the reseller asked for it.
+    requested_by: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(TZDateTime, nullable=True)
+    resolved_by: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    #: Proof of payment: the transaction hash or Binance order id.
+    tx_reference: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)

@@ -40,6 +40,8 @@ _CREDENTIAL_VARS = (
     "DISCORD_WEBHOOK_URL",
     "DISCORD_BOT_TOKEN",
     "DISCORD_CLIENT_SECRET",
+    "DISCORD_GUILD_ID",
+    "DISCORD_INVITE_CHANNEL_ID",
 )
 
 # Deployment settings that change how cookies and clients behave. A developer's .env

@@ -72,6 +72,8 @@ async def verify_payment_endpoint(
                     redeem_codes=body.redeem_codes,
                     coin=body.coin,
                     existing_username=body.existing_username,
+                    discord_id=body.discord_id,
+                    ref=body.ref,
                 ),
                 timeout=settings.verify_timeout_seconds,
             )

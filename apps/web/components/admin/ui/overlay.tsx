@@ -19,6 +19,9 @@ function useDialogBehaviour(onClose: () => void) {
     node?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
+      // With a dialog open over a drawer, keys belong to the one on top.
+      const open = document.querySelectorAll('[role="dialog"]');
+      if (open[open.length - 1] !== node) return;
       if (event.key === "Escape") {
         onClose();
         return;

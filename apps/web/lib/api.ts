@@ -102,6 +102,10 @@ export const ENDPOINTS = {
   discordCallback: "/api/website/auth/discord/callback",
   paymentWebhook: "/api/website/payment/webhook",
 
+  // --- reseller's own page ------------------------------------------------
+  partnerMe: "/api/website/partner/me",
+  partnerPayouts: "/api/website/partner/payouts",
+
   // --- admin authentication ------------------------------------------------
   // Paths hang off this base in lib/admin-auth.ts.
   adminAuth: "/api/admin/auth",
@@ -180,10 +184,12 @@ export const discordCallbackUrl = (params: {
   code: string;
   redirectUri: string;
   returnUrl?: string;
+  ref?: string | null;
 }) => {
   const url = new URL(apiUrl(ENDPOINTS.discordCallback));
   url.searchParams.set("code", params.code);
   url.searchParams.set("redirect_uri", params.redirectUri);
   if (params.returnUrl) url.searchParams.set("return_url", params.returnUrl);
+  if (params.ref) url.searchParams.set("ref", params.ref);
   return url;
 };

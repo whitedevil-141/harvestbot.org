@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { TruplexyChat } from "@truplexy/react";
+import { ReferralCapture } from "@/components/ReferralCapture";
 import "./globals.css";
 
 // Temporarily hide the chat widget; set to true to restore it.
@@ -59,6 +60,7 @@ export default function RootLayout({
         suppressHydrationWarning
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+        <ReferralCapture />
         {children}
         {showTruplexyChat && (
           <TruplexyChat

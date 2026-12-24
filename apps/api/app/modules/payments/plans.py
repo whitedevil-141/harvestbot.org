@@ -92,6 +92,21 @@ def plan_label(amount: Decimal | int | float) -> str | None:
 _PLAN_IDS: dict[int, str] = {7: "7d", 15: "15d", 30: "30d", 3650: "lifetime"}
 
 
+#: The same ids, for code that keys something by plan (reseller commission rates).
+PLAN_IDS: tuple[str, ...] = tuple(_PLAN_IDS.values())
+
+
+def plan_id(amount: Decimal | int | float) -> str | None:
+    """Storefront plan id for a price point under either price list, else None."""
+    days = DAYS_MAP.get(int(amount))
+    return _PLAN_IDS.get(days) if days else None
+
+
+def plan_name(plan: str) -> str:
+    """Display name for a storefront plan id."""
+    return next((PLAN_LABELS[days] for days, pid in _PLAN_IDS.items() if pid == plan), plan)
+
+
 def price_list(mode: str) -> list[dict]:
     """Every plan with the price a customer is shown under `mode`.
 

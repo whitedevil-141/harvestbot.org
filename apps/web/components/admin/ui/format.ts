@@ -109,7 +109,7 @@ export const copyText = async (value: string): Promise<boolean> => {
 /** Money with cents only when there are some: $25, $25.50. */
 export const formatMoney = (value: number | null | undefined): string => {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
-  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+  return `$${value.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 })}`;
 };
 
 /** A date-only ISO string ("2026-12-01") as a label, in UTC so it never shifts a day. */

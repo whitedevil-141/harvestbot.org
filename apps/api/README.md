@@ -61,6 +61,7 @@ app/
     audit/           append-only audit log
     payments/        verify flow, plans, repository (atomic claim)
     discord/         OAuth login/callback, role webhook
+    resellers/       partners, referral tracking, commission, payouts
     stats/           public stats, /vars/resources
     system/          health, admin diagnostics
   integrations/      Binance, KeyAuth, notifications
@@ -114,6 +115,29 @@ The choice is stored in the `app_settings` table and wins over the `PRICING_MODE
 environment variable, which is only the default for a database nobody has changed.
 Other running instances pick a change up within 10 seconds. If the table is missing
 (migration 0002 not applied yet) the API keeps using `PRICING_MODE`.
+
+## Resellers
+
+Admins manage partners under Resellers in the dashboard. Each partner gets a website
+link (`/?ref=code`), a Discord invite and a private page (`/partner/#key=...`).
+
+- **Tracking by Discord invite.** Every reseller has their own Discord role with no
+  permissions, and an invite that grants it. Discord gives the role on join, so the
+  role a buyer holds says who brought them, with no join events to miss.
+- **Who gets the credit** (`modules/resellers/attribution.py`): the first reseller
+  recorded for a Discord account keeps it. Otherwise the invite role decides, then the
+  website code. Existing customers and a reseller's own purchases earn nothing.
+- **A `ref` code is stored only after OAuth or a completed payment**, never from a
+  failed verify call, or anyone could claim other people's Discord ids.
+- **Checkout never depends on this.** Lookups fail quietly, and a commission that
+  cannot be saved raises a Discord alert so it can be credited by hand.
+- **Balances are computed, not stored.** Voiding a transaction takes its commission
+  back. Rates are frozen on each sale.
+- **Payouts are sent by a person.** The API checks the address, reserves the balance and
+  records the transaction hash. It never sends crypto.
+
+Needs migration 0003. For invites, the bot needs Create Invite and Manage Roles, and
+the Server Members intent to list joins before a purchase.
 
 ## Database changes
 

@@ -8,6 +8,7 @@ narrowing these would break clients silently.
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import Any
 
 from pydantic import AliasChoices, BaseModel, Field, model_validator
 
@@ -53,6 +54,10 @@ class VerifyPaymentIn(BaseModel):
         default=None,
         validation_alias=AliasChoices("existing_username", "existingUsername", "ExistingUsername"),
     )
+    # Used only to credit a reseller. Typed loosely on purpose: a malformed value
+    # is ignored, because it must never be the reason a payment is refused.
+    discord_id: Any = Field(default=None, description="The buyer's Discord ID, if connected")
+    ref: Any = Field(default=None, description="Reseller code the visitor arrived with")
 
     @model_validator(mode="after")
     def check_one_input(self):
