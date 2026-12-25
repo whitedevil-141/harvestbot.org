@@ -49,6 +49,7 @@ WEBSITE_ROUTES = {
     ("GET", "/api/website/pricing"),
     ("GET", "/api/website/partner/me"),
     ("POST", "/api/website/partner/payouts"),
+    ("POST", "/api/website/referral/click"),
 }
 
 # Registered directly on the app rather than through a public router, so these

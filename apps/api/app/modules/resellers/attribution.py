@@ -58,6 +58,12 @@ def clean_discord_id(value: object) -> str | None:
     return text if _SNOWFLAKE.fullmatch(text) else None
 
 
+def has_code(reseller: Reseller, code: str | None) -> bool:
+    """Whether this is the reseller's code, now or before their invite was replaced."""
+    wanted = (code or "").strip().lower()
+    return wanted in {c.lower() for c in (reseller.code, *(reseller.old_codes or []))}
+
+
 @dataclass(frozen=True)
 class Referrer:
     """A buyer and the reseller to credit. `source` is None when the referral is
@@ -100,10 +106,8 @@ async def _resolve(sm: SessionFactory, guild: DiscordGuild | None, discord_id: s
                     None if reseller.discord_id == discord_id else Referrer(discord_id, reseller.id, REFERRAL_DISCORD)
                 )
 
-    code = (ref or "").strip().lower()
     for reseller in resellers:
-        theirs = {c.lower() for c in (reseller.code, *(reseller.old_codes or []))}
-        if code in theirs and reseller.discord_id != discord_id:
+        if has_code(reseller, ref) and reseller.discord_id != discord_id:
             return Referrer(discord_id, reseller.id, REFERRAL_WEBSITE)
     return None
 

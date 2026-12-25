@@ -23,10 +23,13 @@ from app.modules.auth.deps import AdminContext, require_admin
 from app.modules.payments import plans
 from app.modules.resellers import service
 from app.modules.resellers.attribution import sync_members
+from app.modules.resellers.clicks import click
 from app.modules.resellers.program import Program, commission_on, read_program
 from app.modules.resellers.schemas import (
     AdminPayoutOut,
     AdminSaleOut,
+    ClickIn,
+    ClickOut,
     CreditSaleIn,
     PartnerOut,
     PayoutIn,
@@ -54,6 +57,7 @@ from app.modules.resellers.wallets import METHOD_LABELS
 
 admin_router = APIRouter(prefix="/resellers", tags=["admin:resellers"], dependencies=[Depends(require_admin)])
 partner_router = APIRouter(prefix="/partner", tags=["partner"])
+referral_router = APIRouter(prefix="/referral", tags=["partner"])
 
 
 @contextmanager
@@ -103,6 +107,10 @@ def _portal_url(settings: Settings, key: str) -> str:
     return f"{settings.site_url.rstrip('/')}/partner/#key={key}"
 
 
+def _join_url(settings: Settings, reseller: Reseller) -> str | None:
+    return f"{settings.site_url.rstrip('/')}/join/?ref={reseller.code}" if reseller.discord_invite_code else None
+
+
 def _invite_url(reseller: Reseller) -> str | None:
     return f"https://discord.gg/{reseller.discord_invite_code}" if reseller.discord_invite_code else None
 
@@ -118,6 +126,7 @@ def _reseller(settings: Settings, program: Program, r: Reseller, s: service.Stat
         custom_rates={plan: float(rate) for plan, rate in (r.rates or {}).items()},
         note=r.note,
         referral_url=_referral_url(settings, r),
+        join_url=_join_url(settings, r),
         invite_url=_invite_url(r),
         created_at=aware(r.created_at),
         created_by=r.created_by,
@@ -441,6 +450,7 @@ async def _partner_out(db: AsyncSession, settings: Settings, r: Reseller) -> Par
         code=r.discord_invite_code,
         status=r.status,
         referral_url=_referral_url(settings, r),
+        join_url=_join_url(settings, r),
         invite_url=_invite_url(r),
         rates=_rates(program, r),
         min_payout=program.min_payout,
@@ -482,3 +492,14 @@ async def partner_request_payout(
         reseller.name,
     )
     return await _partner_out(db, settings, reseller)
+
+
+# --- link clicks (public) ---------------------------------------------------
+
+
+@referral_router.post("/click", response_model=ClickOut)
+async def referral_click(body: ClickIn, db: AsyncSession = Depends(get_session)) -> ClickOut:
+    """Someone opened a reseller's link. The invite comes from our records, never
+    from the address, so /join cannot be used to send people to other servers."""
+    invite = await click(db, body.code, body.link, body.new_visitor)
+    return ClickOut(invite_url=f"https://discord.gg/{invite}" if invite else None)

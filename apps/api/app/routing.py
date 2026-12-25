@@ -20,7 +20,7 @@ from app.modules.discord import router as discord_module
 from app.modules.discord import webhook
 from app.modules.payments.router import router as payments_router
 from app.modules.resellers.router import admin_router as resellers_admin_router
-from app.modules.resellers.router import partner_router
+from app.modules.resellers.router import partner_router, referral_router
 from app.modules.settings.router import admin_router as settings_admin_router
 from app.modules.settings.router import public_router as pricing_router
 from app.modules.stats.router import router as stats_router
@@ -57,6 +57,7 @@ def include_routers(app: FastAPI) -> None:
     # New in this version, so no legacy alias: nothing old calls it.
     app.include_router(pricing_router, prefix=WEBSITE)
     app.include_router(partner_router, prefix=WEBSITE)
+    app.include_router(referral_router, prefix=WEBSITE)
     app.include_router(admin_router, prefix=ADMIN)
 
 

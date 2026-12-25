@@ -89,7 +89,21 @@ class ResellerPatch(BaseModel):
     _check_discord_id = field_validator("discord_id")(_discord_id)
 
 
+class ClickIn(BaseModel):
+    code: str = Field(min_length=1, max_length=64)
+    link: Literal["website", "discord"]
+    new_visitor: bool = Field(description="First click on this link by this browser today")
+
+
+class ClickOut(BaseModel):
+    invite_url: str | None = Field(description="Where a Discord click goes next. None when the code is nobody's")
+
+
 class ResellerStats(BaseModel):
+    clicks_website: int
+    visitors_website: int  # each browser once per day
+    clicks_discord: int
+    visitors_discord: int
     referrals: int
     referrals_discord: int
     sales: int
@@ -112,6 +126,7 @@ class ResellerOut(BaseModel):
     custom_rates: dict[str, float]
     note: str | None
     referral_url: str | None
+    join_url: str | None = Field(description="Page on the site that counts the click and opens the invite")
     invite_url: str | None
     created_at: datetime
     created_by: str | None
@@ -248,6 +263,7 @@ class PartnerOut(BaseModel):
     )
     status: Status
     referral_url: str | None
+    join_url: str | None = Field(description="Page on the site that counts the click and opens the invite")
     invite_url: str | None
     rates: list[PlanRate]
     min_payout: float

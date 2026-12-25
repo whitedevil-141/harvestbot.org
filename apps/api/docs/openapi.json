@@ -420,6 +420,57 @@
         "title": "ChangePasswordIn",
         "type": "object"
       },
+      "ClickIn": {
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "link": {
+            "enum": [
+              "website",
+              "discord"
+            ],
+            "title": "Link",
+            "type": "string"
+          },
+          "new_visitor": {
+            "description": "First click on this link by this browser today",
+            "title": "New Visitor",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "link",
+          "new_visitor"
+        ],
+        "title": "ClickIn",
+        "type": "object"
+      },
+      "ClickOut": {
+        "properties": {
+          "invite_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where a Discord click goes next. None when the code is nobody's",
+            "title": "Invite Url"
+          }
+        },
+        "required": [
+          "invite_url"
+        ],
+        "title": "ClickOut",
+        "type": "object"
+      },
       "CreditSaleIn": {
         "properties": {
           "reference_id": {
@@ -773,6 +824,18 @@
             ],
             "title": "Invite Url"
           },
+          "join_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Page on the site that counts the click and opens the invite",
+            "title": "Join Url"
+          },
           "min_payout": {
             "title": "Min Payout",
             "type": "number"
@@ -857,6 +920,7 @@
           "code",
           "status",
           "referral_url",
+          "join_url",
           "invite_url",
           "rates",
           "min_payout",
@@ -1652,6 +1716,18 @@
             ],
             "title": "Invite Url"
           },
+          "join_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Page on the site that counts the click and opens the invite",
+            "title": "Join Url"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -1707,6 +1783,7 @@
           "custom_rates",
           "note",
           "referral_url",
+          "join_url",
           "invite_url",
           "created_at",
           "created_by",
@@ -1810,6 +1887,14 @@
             "title": "Balance",
             "type": "number"
           },
+          "clicks_discord": {
+            "title": "Clicks Discord",
+            "type": "integer"
+          },
+          "clicks_website": {
+            "title": "Clicks Website",
+            "type": "integer"
+          },
           "earned": {
             "title": "Earned",
             "type": "number"
@@ -1837,9 +1922,21 @@
           "sales_amount": {
             "title": "Sales Amount",
             "type": "number"
+          },
+          "visitors_discord": {
+            "title": "Visitors Discord",
+            "type": "integer"
+          },
+          "visitors_website": {
+            "title": "Visitors Website",
+            "type": "integer"
           }
         },
         "required": [
+          "clicks_website",
+          "visitors_website",
+          "clicks_discord",
+          "visitors_discord",
           "referrals",
           "referrals_discord",
           "sales",
@@ -4829,6 +4926,48 @@
         "summary": "Public Pricing",
         "tags": [
           "pricing"
+        ]
+      }
+    },
+    "/api/website/referral/click": {
+      "post": {
+        "description": "Someone opened a reseller's link. The invite comes from our records, never\nfrom the address, so /join cannot be used to send people to other servers.",
+        "operationId": "referral_click_api_website_referral_click_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClickIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClickOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Referral Click",
+        "tags": [
+          "partner"
         ]
       }
     },

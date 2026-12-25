@@ -803,6 +803,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/website/referral/click": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Referral Click
+         * @description Someone opened a reseller's link. The invite comes from our records, never
+         *     from the address, so /join cannot be used to send people to other servers.
+         */
+        post: operations["referral_click_api_website_referral_click_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/website/stats": {
         parameters: {
             query?: never;
@@ -975,6 +996,29 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** ClickIn */
+        ClickIn: {
+            /** Code */
+            code: string;
+            /**
+             * Link
+             * @enum {string}
+             */
+            link: "website" | "discord";
+            /**
+             * New Visitor
+             * @description First click on this link by this browser today
+             */
+            new_visitor: boolean;
+        };
+        /** ClickOut */
+        ClickOut: {
+            /**
+             * Invite Url
+             * @description Where a Discord click goes next. None when the code is nobody's
+             */
+            invite_url: string | null;
+        };
         /** CreditSaleIn */
         CreditSaleIn: {
             /** Reference Id */
@@ -1094,6 +1138,11 @@ export interface components {
             code: string | null;
             /** Invite Url */
             invite_url: string | null;
+            /**
+             * Join Url
+             * @description Page on the site that counts the click and opens the invite
+             */
+            join_url: string | null;
             /** Min Payout */
             min_payout: number;
             /** Name */
@@ -1391,6 +1440,11 @@ export interface components {
             id: string;
             /** Invite Url */
             invite_url: string | null;
+            /**
+             * Join Url
+             * @description Page on the site that counts the click and opens the invite
+             */
+            join_url: string | null;
             /** Name */
             name: string;
             /** Note */
@@ -1428,6 +1482,10 @@ export interface components {
         ResellerStats: {
             /** Balance */
             balance: number;
+            /** Clicks Discord */
+            clicks_discord: number;
+            /** Clicks Website */
+            clicks_website: number;
             /** Earned */
             earned: number;
             /** Paid Out */
@@ -1442,6 +1500,10 @@ export interface components {
             sales: number;
             /** Sales Amount */
             sales_amount: number;
+            /** Visitors Discord */
+            visitors_discord: number;
+            /** Visitors Website */
+            visitors_website: number;
         };
         /** SaleOut */
         SaleOut: {
@@ -3071,6 +3133,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicPricingOut"];
+                };
+            };
+        };
+    };
+    referral_click_api_website_referral_click_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClickIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClickOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

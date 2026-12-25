@@ -20,7 +20,7 @@ import {
   formatMoney,
   formatTimestamp,
 } from "@/components/admin/ui";
-import { CopyLine, PAYOUT_METHODS, PayoutBadge, methodLabel } from "@/components/admin/resellers/parts";
+import { PAYOUT_METHODS, PayoutBadge, ShareLinks, methodLabel } from "@/components/admin/resellers/parts";
 
 type Partner = components["schemas"]["PartnerOut"];
 type Method = NonNullable<Partner["payout_method"]>;
@@ -132,10 +132,9 @@ function Dashboard({ data, partnerKey, onUpdate }: { data: Partner; partnerKey: 
         <StatTile label="People you brought in" value={stats.referrals} />
       </StatGrid>
 
-      <Panel title="Your links" description="Purchases by people who arrive through either one earn you commission, including when they renew.">
+      <Panel title="Your links" description="Purchases by people who arrive through any of these earn you commission, including when they renew.">
         <div className="space-y-4">
-          {data.invite_url && <CopyLine label="Discord invite" value={data.invite_url} />}
-          {data.referral_url && <CopyLine label="Website link" value={data.referral_url} />}
+          <ShareLinks links={data} />
           {!data.referral_url && <p className="text-[13px] text-adm-dim">Your links are not ready yet. Ask us to create them.</p>}
         </div>
       </Panel>
