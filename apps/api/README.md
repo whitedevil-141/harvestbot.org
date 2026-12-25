@@ -128,6 +128,9 @@ link, a Discord invite and a private page (`/partner/#key=...`).
 - **Tracking by Discord invite.** Every reseller has their own Discord role with no
   permissions, and an invite that grants it. Discord gives the role on join, so the
   role a buyer holds says who brought them, with no join events to miss.
+- **Clicks** are counted for the website link and for `/join/?ref=<code>`, a page that
+  opens the invite. A bare discord.gg link never touches our servers, so it cannot be
+  counted. Browsers report clicks, so they are a guide and never affect commission.
 - **Who gets the credit** (`modules/resellers/attribution.py`): the first reseller
   recorded for a Discord account keeps it. Otherwise the invite role decides, then the
   website code. Existing customers and a reseller's own purchases earn nothing.
@@ -140,7 +143,7 @@ link, a Discord invite and a private page (`/partner/#key=...`).
 - **Payouts are sent by a person.** The API checks the address, reserves the balance and
   records the transaction hash. It never sends crypto.
 
-Needs migrations 0003 and 0004. For invites, the bot needs Create Invite and Manage Roles, and
+Needs migrations 0003 to 0005. For invites, the bot needs Create Invite and Manage Roles, and
 the Server Members intent to list joins before a purchase.
 
 ## Database changes

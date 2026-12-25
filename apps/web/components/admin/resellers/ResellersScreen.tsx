@@ -107,7 +107,12 @@ export function ResellersScreen() {
       )}
 
       <StatGrid>
-        <StatTile label="Customers brought in" value={formatNumber(sum((r) => r.stats.referrals))} icon={<Users className="h-4 w-4" />} />
+        <StatTile
+          label="Customers brought in"
+          value={formatNumber(sum((r) => r.stats.referrals))}
+          hint={`${formatNumber(sum(clicksOf))} link clicks`}
+          icon={<Users className="h-4 w-4" />}
+        />
         <StatTile
           label="Reseller sales"
           value={formatMoney(sum((r) => r.stats.sales_amount))}
@@ -200,13 +205,16 @@ export function ResellersScreen() {
   );
 }
 
+const clicksOf = (r: Reseller) => r.stats.clicks_website + r.stats.clicks_discord;
+
 function ResellerTable({ items, onOpen }: { items: Reseller[]; onOpen: (id: string) => void }) {
   return (
     <Table
-      minWidth="min-w-[44rem]"
+      minWidth="min-w-[48rem]"
       head={
         <>
           <Th>Reseller</Th>
+          <Th align="right">Clicks</Th>
           <Th align="right">Customers</Th>
           <Th align="right">Sales</Th>
           <Th align="right">Earned</Th>
@@ -227,6 +235,7 @@ function ResellerTable({ items, onOpen }: { items: Reseller[]; onOpen: (id: stri
             </button>
             <span className="ml-2 text-xs text-adm-mute">{r.code}</span>
           </Td>
+          <Td className="adm-nums text-right">{formatNumber(clicksOf(r))}</Td>
           <Td className="adm-nums text-right">{formatNumber(r.stats.referrals)}</Td>
           <Td className="adm-nums text-right">
             {formatNumber(r.stats.sales)} · {formatMoney(r.stats.sales_amount)}

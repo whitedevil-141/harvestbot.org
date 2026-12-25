@@ -27,7 +27,7 @@ import pytest
 URL = os.environ.get("TEST_POSTGRES_URL", "")
 pytestmark = pytest.mark.skipif(not URL, reason="TEST_POSTGRES_URL not set")
 
-RESELLER_TABLES = {"resellers", "reseller_referrals", "reseller_commissions", "reseller_payouts"}
+RESELLER_TABLES = {"resellers", "reseller_referrals", "reseller_commissions", "reseller_payouts", "reseller_clicks"}
 
 API_DIR = Path(__file__).resolve().parents[2]
 
@@ -421,7 +421,7 @@ async def test_the_plain_sql_for_resellers_matches_the_migrations(fresh_db):
     by_alembic = await _shape(conn)
     await _migrate(fresh_db, "downgrade", "0002")
 
-    for version in ("0003", "0004"):
+    for version in ("0003", "0004", "0005"):
         text = (API_DIR / "docs" / f"prod_migration_{version}.sql").read_text(encoding="utf-8")
         await conn.execute(text)
         await conn.execute(text)  # idempotent
@@ -492,6 +492,20 @@ async def test_reseller_money_holds_up_on_postgres(app_db, monkeypatch):
                     return await service.request_payout(db, "r1", "BINANCE_PAY", "123456789")
                 except service.Conflict:
                     return None
+
+        from app.modules.resellers.clicks import click
+
+        async def visit(new: bool):
+            async with sm() as db:
+                return await click(db, "alice", "discord", new)
+
+        async with sm() as db:
+            (await service.get(db, "r1")).discord_invite_code = "alice"
+            await db.commit()
+        assert set(await asyncio.gather(*(visit(n < 3) for n in range(12)))) == {"alice"}
+        async with sm() as db:
+            stats = (await service.stats_for(db, ["r1"]))["r1"]
+        assert (stats.clicks_discord, stats.visitors_discord, stats.clicks_website) == (12, 3, 0)
 
         opened = [p for p in await asyncio.gather(*(ask() for _ in range(4))) if p]
         assert len(opened) == 1 and opened[0].amount == plan_share * 2

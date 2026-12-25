@@ -106,6 +106,9 @@ export const ENDPOINTS = {
   partnerMe: "/api/website/partner/me",
   partnerPayouts: "/api/website/partner/payouts",
 
+  // --- reseller links -----------------------------------------------------
+  referralClick: "/api/website/referral/click",
+
   // --- admin authentication ------------------------------------------------
   // Paths hang off this base in lib/admin-auth.ts.
   adminAuth: "/api/admin/auth",

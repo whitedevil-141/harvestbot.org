@@ -134,6 +134,9 @@ class Settings(BaseSettings):
     health_rl_max_requests: int = 120
     root_rl_window_seconds: int = 60
     root_rl_max_requests: int = 120
+    #: Generous: many viewers of one video can share a mobile carrier's address.
+    referral_click_rl_window_seconds: int = 60
+    referral_click_rl_max_requests: int = 120
     admin_login_rl_window_seconds: int = 60
     admin_login_rl_max_requests: int = 10
 

@@ -27,6 +27,7 @@ from app.db.models import (
     STATUS_COMPLETED,
     DiscordUser,
     Reseller,
+    ResellerClicks,
     ResellerCommission,
     ResellerPayout,
     ResellerReferral,
@@ -73,6 +74,10 @@ def _audit(db: AsyncSession, ctx: AdminContext, action: str, entity_id, **kwargs
 
 @dataclass
 class Stats:
+    clicks_website: int = 0
+    visitors_website: int = 0
+    clicks_discord: int = 0
+    visitors_discord: int = 0
     referrals: int = 0
     referrals_discord: int = 0
     sales: int = 0
@@ -92,6 +97,20 @@ def _money(value) -> Decimal:
 
 async def stats_for(db: AsyncSession, reseller_ids: list[str]) -> dict[str, Stats]:
     out = {rid: Stats() for rid in reseller_ids}
+
+    clicks = await db.execute(
+        select(
+            ResellerClicks.reseller_id,
+            ResellerClicks.link,
+            func.sum(ResellerClicks.clicks),
+            func.sum(ResellerClicks.visitors),
+        )
+        .where(ResellerClicks.reseller_id.in_(reseller_ids))
+        .group_by(ResellerClicks.reseller_id, ResellerClicks.link)
+    )
+    for rid, link, total, visitors in clicks:
+        setattr(out[rid], f"clicks_{link}", int(total))
+        setattr(out[rid], f"visitors_{link}", int(visitors))
 
     referrals = await db.execute(
         select(

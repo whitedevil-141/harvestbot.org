@@ -28,7 +28,7 @@ import {
   formatTimestamp,
   useToast,
 } from "../ui";
-import { ActionModal, CopyLine } from "./parts";
+import { ActionModal, ShareLinks } from "./parts";
 import { OpenPayoutModal, PayoutList } from "./Payouts";
 import { LinksModal, ResellerForm } from "./ResellerForm";
 
@@ -126,9 +126,8 @@ export function ResellerDrawer({
               {r.note && <p className="text-[13px] whitespace-pre-wrap text-adm-dim">{r.note}</p>}
 
               <div className="space-y-3">
-                {r.referral_url && <CopyLine label="Website link" value={r.referral_url} />}
                 {r.invite_url ? (
-                  <CopyLine label="Discord invite" value={r.invite_url} />
+                  <ShareLinks links={r} />
                 ) : (
                   <Alert tone="warn">
                     <p>No links yet. Both use the code of their Discord invite, so create that first.</p>

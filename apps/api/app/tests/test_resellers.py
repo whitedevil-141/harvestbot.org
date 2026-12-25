@@ -352,10 +352,60 @@ class TestWhoIsNotCredited:
         assert world.owners() == {}
 
 
+class TestClicks:
+    def open(self, world, code, link="discord", new=True):
+        r = world.c.post("/api/website/referral/click", json={"code": code, "link": link, "new_visitor": new})
+        assert r.status_code == 200, r.text
+        return r.json()["invite_url"]
+
+    def test_each_link_is_counted_on_its_own_and_the_partner_sees_it(self, world):
+        a, b = world.reseller("Alice"), world.reseller("Bob")
+        assert a["join_url"] == "https://site.test/join/?ref=Inv1"
+        assert self.open(world, "Inv1") == a["invite_url"]
+        self.open(world, "inv1", new=False)  # the site sends codes in lowercase
+        self.open(world, "Inv1", "website")
+        for stats in (world.stats(a), world.partner(a["key"]).json()["stats"]):
+            assert (stats["clicks_discord"], stats["visitors_discord"]) == (2, 1)
+            assert (stats["clicks_website"], stats["visitors_website"]) == (1, 1)
+        assert world.stats(b)["clicks_discord"] == 0
+
+    def test_an_old_code_opens_the_new_invite(self, world):
+        a = world.reseller()
+        world.c.post(f"{ADMIN}/{a['id']}/invite")
+        assert self.open(world, "Inv1") == "https://discord.gg/Inv2"
+        assert world.stats(a)["clicks_discord"] == 1
+
+    def test_an_unknown_code_never_becomes_an_invite(self, world):
+        """Otherwise our address could be used to send people to any server."""
+        world.reseller()
+        assert self.open(world, "someoneelse") is None
+
+    def test_a_code_nobody_was_given_opens_nothing(self, world):
+        world.discord.fail = {"/invites": 403}
+        world.reseller()
+        (hidden,) = sql(world.db, "SELECT code FROM resellers")[0]
+        assert self.open(world, hidden) is None
+
+    def test_clicks_alone_earn_nothing(self, world):
+        world.set_rates()
+        a = world.reseller()
+        self.open(world, "Inv1")
+        assert world.stats(a)["referrals"] == 0 and world.stats(a)["balance"] == 0
+
+    def test_a_count_that_cannot_be_saved_still_opens_the_invite(self, world):
+        a = world.reseller()
+        sql(world.db, "DROP TABLE reseller_clicks")
+        assert self.open(world, "Inv1") == a["invite_url"]
+
+    def test_only_the_two_links_exist(self, world):
+        body = {"code": "Inv1", "link": "email", "new_visitor": True}
+        assert world.c.post("/api/website/referral/click", json=body).status_code == 422
+
+
 class TestCheckoutIsNeverHarmed:
     def test_missing_reseller_tables_do_not_stop_a_sale(self, world):
         """The API may be deployed before the migration has been run."""
-        for table in ("reseller_commissions", "reseller_referrals", "reseller_payouts", "resellers"):
+        for table in ("reseller_clicks", "reseller_commissions", "reseller_referrals", "reseller_payouts", "resellers"):
             sql(world.db, f"DROP TABLE {table}")
         world.buy(BUYER, ref="alice")
         r = world.c.get("/api/website/auth/discord/callback", params={"code": "x", "ref": "alice"})

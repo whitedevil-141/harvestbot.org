@@ -10,7 +10,7 @@ import {
   type ResellerProgram,
 } from "@/lib/admin/client";
 import { Alert, Button, Input, Modal, Textarea } from "../ui";
-import { ActionModal, CopyLine } from "./parts";
+import { ActionModal, CopyLine, ShareLinks } from "./parts";
 
 const RATE = /^\d{0,3}(\.\d{0,2})?$/;
 
@@ -174,11 +174,10 @@ export function LinksModal({
         <>
           <p className="text-[13px] leading-relaxed text-adm-dim">
             {created.reseller.code
-              ? "Send them these. The first two are for their audience and share one code. The private link is only for them."
+              ? "Send them these. The Discord and website links are for their audience. The private link is only for them."
               : "The private link is only for them."}
           </p>
-          {created.reseller.referral_url && <CopyLine label="Website link" value={created.reseller.referral_url} />}
-          {created.reseller.invite_url && <CopyLine label="Discord invite" value={created.reseller.invite_url} />}
+          <ShareLinks links={{ ...created.reseller, stats: undefined }} />
           {created.invite_error && (
             <Alert tone="warn">
               The Discord invite was not created, so they have no links yet. {created.invite_error} You can try again from

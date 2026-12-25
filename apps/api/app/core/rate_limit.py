@@ -26,7 +26,7 @@ from starlette.responses import JSONResponse, Response
 
 from app.core.config import Settings
 from app.core.net import client_ip
-from app.core.routes import ADMIN, M_GATEWAY, M_SITE, M_SYSTEM
+from app.core.routes import ADMIN, M_GATEWAY, M_SITE, M_SYSTEM, WEBSITE
 
 # Never counted: preflight, the docs, and the signed-in admin surface (an
 # operator paging through transactions would lock themselves out of a 60/min
@@ -142,6 +142,12 @@ def build_route_limits(settings: Settings) -> dict[tuple[str, str], tuple[str, i
         "admin_login",
         s.admin_login_rl_max_requests,
         s.admin_login_rl_window_seconds,
+    )
+    # Its own bucket, so opening links never uses up the allowance checkout needs.
+    limits[("POST", WEBSITE + "/referral/click")] = (
+        "referral_click",
+        s.referral_click_rl_max_requests,
+        s.referral_click_rl_window_seconds,
     )
     # In no group and not aliased.
     limits[("GET", "/")] = ("root", s.root_rl_max_requests, s.root_rl_window_seconds)

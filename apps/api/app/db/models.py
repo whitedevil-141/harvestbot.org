@@ -8,7 +8,7 @@ new.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -16,6 +16,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     ForeignKey,
     Index,
     Numeric,
@@ -242,6 +243,21 @@ class ResellerReferral(Base):
     source: Mapped[str] = mapped_column(String(16))
     username: Mapped[str | None] = mapped_column(String(100), nullable=True)
     created_at: Mapped[datetime] = mapped_column(TZDateTime, default=utcnow)
+
+
+class ResellerClicks(Base):
+    """Clicks on a reseller's links, one row per link and day. Only totals: nothing
+    about who clicked is kept. Browsers report them, so they inform and never pay."""
+
+    __tablename__ = "reseller_clicks"
+    __table_args__ = (CheckConstraint("link IN ('website','discord')", name="link_valid"),)
+
+    reseller_id: Mapped[str] = mapped_column(ForeignKey("resellers.id"), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)  # UTC
+    link: Mapped[str] = mapped_column(String(16), primary_key=True)
+    clicks: Mapped[int] = mapped_column(BigInteger)
+    #: Clicks by browsers that had not used this link before on this day.
+    visitors: Mapped[int] = mapped_column(BigInteger)
 
 
 class ResellerCommission(Base):
