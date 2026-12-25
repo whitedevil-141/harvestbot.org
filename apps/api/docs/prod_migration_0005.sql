@@ -1,6 +1,6 @@
 -- Plain SQL equivalent of alembic/versions/0005_reseller_clicks.py.
 -- Additive and idempotent: safe to run more than once.
--- STATUS: NOT YET APPLIED to production.
+-- STATUS: APPLIED to production on 2026-12-25 via the Supabase connector (migration harvestbot_0005_reseller_clicks).
 
 CREATE TABLE IF NOT EXISTS reseller_clicks (
     reseller_id  varchar(36)  NOT NULL,
