@@ -2,8 +2,10 @@
 
 Reseller tracking rests on one Discord feature: an invite can carry `role_ids`,
 and Discord itself grants those roles to whoever joins through it. Each reseller
-has their own role and invite, so "who brought this member in?" is answered by the
-roles they hold, whenever it is asked. The usual alternative, comparing invite use
+has their own role and invite, so the role a new member holds says who brought them
+in. It is noted down and removed within a minute (attribution.sync_members), and if
+we are offline it simply waits. Discord has no supported way for a bot to ask later
+which invite someone used. The usual alternative, comparing invite use
 counts on every join event, needs a bot that never misses an event and guesses
 wrong when two people join at once.
 """
@@ -100,6 +102,12 @@ class DiscordGuild:
         if response.status_code >= 300:
             raise DiscordError(_explain(response, "read the member"))
         return set(response.json().get("roles") or [])
+
+    async def remove_role(self, discord_id: str, role_id: str) -> None:
+        response = await self._call("DELETE", f"/guilds/{self._guild_id}/members/{discord_id}/roles/{role_id}")
+        # 404: they left, or the role was deleted. Either way it is gone.
+        if response.status_code >= 300 and response.status_code != 404:
+            raise DiscordError(_explain(response, "take the tracking role off a member"))
 
     async def members(self) -> AsyncIterator[dict]:
         """Every human in the server."""

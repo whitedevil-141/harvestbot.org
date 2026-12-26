@@ -124,10 +124,11 @@ link, a Discord invite and a private page (`/partner/#key=...`).
 - **One code.** The website link is `/?ref=<invite code>`. Discord picks the code, so a
   reseller has no links until the invite exists. Invites never expire. Replacing one that
   was deleted in Discord changes the code; links with the old one keep counting.
-
 - **Tracking by Discord invite.** Every reseller has their own Discord role with no
-  permissions, and an invite that grants it. Discord gives the role on join, so the
-  role a buyer holds says who brought them, with no join events to miss.
+  permissions, and an invite that grants it. Discord gives the role on join.
+  Every minute the API records who invited each new member and takes the role off again.
+  The record is always saved first, so nothing is lost if either side is down. A bot has
+  no supported way to ask Discord later which invite someone used.
 - **Clicks** are counted for the website link and for `/join/?ref=<code>`, a page that
   opens the invite. A bare discord.gg link never touches our servers, so it cannot be
   counted. Browsers report clicks, so they are a guide and never affect commission.
@@ -144,7 +145,7 @@ link, a Discord invite and a private page (`/partner/#key=...`).
   records the transaction hash. It never sends crypto.
 
 Needs migrations 0003 to 0005. For invites, the bot needs Create Invite and Manage Roles, and
-the Server Members intent to list joins before a purchase.
+the Server Members intent to list new members.
 
 ## Database changes
 

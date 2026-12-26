@@ -16,6 +16,7 @@ from app.container import get_payments
 from app.core.config import Settings, get_settings
 from app.integrations.discord_guild import DiscordError, DiscordGuild
 from app.main import create_app
+from app.modules.resellers.attribution import sync_members
 from app.modules.resellers.wallets import valid_address
 from app.tests.conftest import ADMIN_EMAIL, ADMIN_PASSWORD, seed_admin, sql
 from app.tests.test_payments_api import FakeBinance, FakePayments
@@ -40,6 +41,7 @@ class FakeDiscord:
         self.fail: dict[str, int] = {}  # path fragment -> status to answer with
         self.attach_roles = True
         self.invite_extra: dict = {}
+        self.before_removal = lambda user: None
         self.oauth_user = {"id": BUYER, "username": "buyer"}
 
     def join(self, user_id: str, invite: str | None = None, *, bot: bool = False) -> None:
@@ -81,6 +83,13 @@ class FakeDiscord:
             after, limit = int(request.url.params["after"]), int(request.url.params["limit"])
             ids = sorted((i for i in self.members if int(i) > after), key=int)[:limit]
             return httpx.Response(200, json=[self.members[i] for i in ids])
+        if method == "DELETE" and "/roles/" in path:
+            user, role = path.split("/")[4], path.split("/")[6]
+            self.before_removal(user)
+            if user not in self.members:
+                return httpx.Response(404, json={"message": "Unknown Member"})
+            self.members[user]["roles"].remove(role)
+            return httpx.Response(204)
         if path.startswith("/guilds/77/members/"):
             member = self.members.get(path.rsplit("/", 1)[-1])
             if method == "PUT":
@@ -274,6 +283,70 @@ class TestDiscordInvite:
         assert world.stats(a)["referrals_discord"] == 1
 
         world.discord.members.clear()
+        world.buy(BUYER)
+        assert world.stats(a)["sales"] == 1
+
+    def test_the_role_comes_off_everyone_once_the_inviter_is_saved(self, world):
+        world.set_rates()
+        a = world.reseller(discord_id=OWNER)
+        world.mark_paid_customer(OTHER)
+        for user in (BUYER, OTHER, OWNER):
+            world.discord.join(user, a["invite_url"])
+        world.discord.members[BUYER]["roles"].append("555")  # a role of the server's own
+        saved = []
+        world.discord.before_removal = lambda user: saved.append(user != BUYER or BUYER in world.owners())
+
+        world.c.post(f"{ADMIN}/sync")
+        assert saved == [True] * 3
+        assert {u: m["roles"] for u, m in world.discord.members.items()} == {BUYER: ["555"], OTHER: [], OWNER: []}
+        world.buy(BUYER)
+        world.buy(BUYER)
+        assert world.stats(a)["sales"] == 2
+
+    def test_a_role_that_cannot_be_removed_yet_is_retried(self, world):
+        a = world.reseller()
+        world.discord.join(BUYER, a["invite_url"])
+        world.discord.fail = {"/roles/": 403}
+        r = world.c.post(f"{ADMIN}/sync")
+        assert r.status_code == 502 and "Manage Roles" in r.json()["detail"]
+        assert world.owners() == {BUYER: "discord_invite"}  # the join itself is not lost
+
+        world.discord.fail = {}
+        assert world.c.post(f"{ADMIN}/sync").json() == {"added": 0}
+        assert world.discord.members[BUYER]["roles"] == []
+
+    def test_a_member_who_left_meanwhile_does_not_stop_the_rest(self, world):
+        a = world.reseller()
+        world.discord.join(BUYER, a["invite_url"])
+        world.discord.join(OTHER, a["invite_url"])
+        world.discord.before_removal = lambda user: world.discord.members.pop(BUYER, None)
+        assert world.c.post(f"{ADMIN}/sync").json() == {"added": 2}
+        assert world.discord.members[OTHER]["roles"] == []
+
+    def test_a_purchase_while_the_role_is_being_removed_is_still_credited(self, world, monkeypatch):
+        """Checkout looked for a record, found none, and then the sync ran."""
+        world.set_rates()
+        a = world.reseller()
+        world.discord.join(BUYER, a["invite_url"])
+        real = DiscordGuild.member_role_ids
+
+        async def synced_just_before(guild, discord_id):
+            await sync_members(world.payments.sessionmaker, guild)
+            return await real(guild, discord_id)
+
+        monkeypatch.setattr(DiscordGuild, "member_role_ids", synced_just_before)
+        world.buy(BUYER)
+        assert world.discord.members[BUYER]["roles"] == [] and world.stats(a)["sales"] == 1
+
+    def test_joining_through_a_paused_reseller_counts_once_they_are_resumed(self, world):
+        world.set_rates()
+        a = world.reseller()
+        world.c.patch(f"{ADMIN}/{a['id']}", json={"status": "paused"})
+        world.discord.join(BUYER, a["invite_url"])
+        world.c.post(f"{ADMIN}/sync")
+        world.buy(BUYER)
+        assert world.discord.members[BUYER]["roles"] == [] and world.stats(a)["sales"] == 0
+        world.c.patch(f"{ADMIN}/{a['id']}", json={"status": "active"})
         world.buy(BUYER)
         assert world.stats(a)["sales"] == 1
 

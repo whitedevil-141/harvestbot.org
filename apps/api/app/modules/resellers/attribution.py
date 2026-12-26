@@ -3,7 +3,9 @@
 A customer is recognised by, in order:
 
 1. an existing referral record: the first reseller recorded keeps the customer;
-2. the role their Discord invite gave them (see integrations/discord_guild.py);
+2. the role their Discord invite gave them (see integrations/discord_guild.py).
+   It is only a carrier: sync_members turns it into a record within a minute and
+   takes it off them again;
 3. the ?ref= code the website carried through checkout.
 
 Two rules keep it honest. Someone who had already paid before any reseller was
@@ -74,14 +76,22 @@ class Referrer:
     source: str | None
 
 
+async def _owner(db: AsyncSession, discord_id: str) -> Reseller | None:
+    known = await db.get(ResellerReferral, discord_id)
+    return await db.get(Reseller, known.reseller_id) if known is not None else None
+
+
+def _recorded(owner: Reseller, discord_id: str) -> Referrer | None:
+    if owner.status != RESELLER_ACTIVE or owner.discord_id == discord_id:
+        return None
+    return Referrer(discord_id, owner.id, None)
+
+
 async def _resolve(sm: SessionFactory, guild: DiscordGuild | None, discord_id: str, ref: str | None) -> Referrer | None:
     async with sm() as db:
-        known = await db.get(ResellerReferral, discord_id)
-        if known is not None:
-            owner = await db.get(Reseller, known.reseller_id)
-            if owner.status != RESELLER_ACTIVE or owner.discord_id == discord_id:
-                return None
-            return Referrer(discord_id, owner.id, None)
+        owner = await _owner(db, discord_id)
+        if owner is not None:
+            return _recorded(owner, discord_id)
 
         user = await db.get(DiscordUser, discord_id)
         if user is not None and user.paid:
@@ -105,6 +115,12 @@ async def _resolve(sm: SessionFactory, guild: DiscordGuild | None, discord_id: s
                 return (
                     None if reseller.discord_id == discord_id else Referrer(discord_id, reseller.id, REFERRAL_DISCORD)
                 )
+        # No role can also mean the sync took it off a moment ago. It always
+        # writes the record first, so by now the record is there to be read.
+        async with sm() as db:
+            owner = await _owner(db, discord_id)
+        if owner is not None:
+            return _recorded(owner, discord_id)
 
     for reseller in resellers:
         if has_code(reseller, ref) and reseller.discord_id != discord_id:
@@ -218,19 +234,19 @@ async def record_sale(payments, referrer: Referrer | None, reference_id: str) ->
 
 
 async def sync_members(sm: SessionFactory, guild: DiscordGuild) -> int:
-    """Record everyone who joined through a reseller invite. Returns how many are new.
+    """Record who invited each new member, then take the tracking role off them.
+    Returns how many are new.
 
-    Checkout recognises the role by itself, so this is not what makes tracking
-    work. It shows joins before anyone buys, and remembers a member who later
-    leaves the server. Raises DiscordError if Discord refuses.
+    The role comes off only once the record is saved, so a failure at any point
+    leaves the role in place for the next run (and for checkout, which reads it
+    too). Members of a paused reseller are recorded as well: they earn nothing
+    until it is resumed. Raises DiscordError if Discord refuses.
     """
     async with sm() as db:
         resellers = (
             (
                 await db.execute(
-                    select(Reseller)
-                    .where(Reseller.status == RESELLER_ACTIVE, Reseller.discord_role_id.is_not(None))
-                    .order_by(Reseller.created_at)
+                    select(Reseller).where(Reseller.discord_role_id.is_not(None)).order_by(Reseller.created_at)
                 )
             )
             .scalars()
@@ -239,10 +255,13 @@ async def sync_members(sm: SessionFactory, guild: DiscordGuild) -> int:
     if not resellers:
         return 0
 
+    ours = {r.discord_role_id for r in resellers}
+    carrying: list[tuple[str, str]] = []
     found: dict[str, tuple[Referrer, str | None]] = {}
     async for member in guild.members():
         held = set(member.get("roles") or [])
         discord_id = member["user"]["id"]
+        carrying += [(discord_id, role) for role in held & ours]
         reseller = next((r for r in resellers if r.discord_role_id in held), None)
         if reseller is not None and reseller.discord_id != discord_id:
             referrer = Referrer(discord_id, reseller.id, REFERRAL_DISCORD)
@@ -264,6 +283,11 @@ async def sync_members(sm: SessionFactory, guild: DiscordGuild) -> int:
                 if discord_id not in skip:
                     added += await _record_referral(db, *found[discord_id])
             await db.commit()
+
+    if added:
+        log.info("reseller joins recorded", extra={"extra": {"added": added}})
+    for discord_id, role in carrying:
+        await guild.remove_role(discord_id, role)
     return added
 
 
@@ -271,8 +295,6 @@ async def sync_forever(sm: SessionFactory, guild: DiscordGuild, every_seconds: i
     while True:
         await asyncio.sleep(every_seconds)
         try:
-            added = await sync_members(sm, guild)
-            if added:
-                log.info("reseller joins recorded", extra={"extra": {"added": added}})
+            await sync_members(sm, guild)
         except Exception:  # noqa: BLE001
             log.exception("reseller member sync failed")
