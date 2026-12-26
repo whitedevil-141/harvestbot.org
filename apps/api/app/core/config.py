@@ -105,9 +105,9 @@ class Settings(BaseSettings):
     site_url: str = "https://harvestbot.org"
     # Channel the reseller invites open. Blank = the server's system or rules channel.
     discord_invite_channel_id: str = ""
-    # How often to look for members who joined through a reseller invite. 0 = never
-    # (they are still recognised when they connect Discord or buy).
-    reseller_sync_seconds: int = 300
+    # How often to record members who joined through a reseller invite and take the
+    # tracking role off them. 0 = never (they keep the role, which checkout reads).
+    reseller_sync_seconds: int = 60
 
     verify_timeout_seconds: float = 25.0
     verify_concurrency_limit: int = 20

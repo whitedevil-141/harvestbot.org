@@ -88,7 +88,7 @@ export function ResellerForm(
     <>
       <Input
         label="Name"
-        hint={reseller ? undefined : "The channel or person. Their Discord role is named after this."}
+        hint={reseller ? undefined : "The channel or person."}
         value={name}
         maxLength={80}
         onChange={(event) => setName(event.target.value)}
