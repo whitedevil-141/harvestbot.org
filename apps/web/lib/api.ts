@@ -105,6 +105,7 @@ export const ENDPOINTS = {
   // --- reseller's own page ------------------------------------------------
   partnerMe: "/api/website/partner/me",
   partnerPayouts: "/api/website/partner/payouts",
+  partnerClicks: "/api/website/partner/clicks",
 
   // --- reseller links -----------------------------------------------------
   referralClick: "/api/website/referral/click",

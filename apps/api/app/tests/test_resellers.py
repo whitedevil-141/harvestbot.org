@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import time
+from datetime import timedelta
 from decimal import Decimal
 
 import httpx
@@ -14,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from app.container import get_payments
 from app.core.config import Settings, get_settings
+from app.db.base import utcnow
 from app.integrations.discord_guild import DiscordError, DiscordGuild
 from app.main import create_app
 from app.modules.resellers.attribution import sync_members
@@ -473,6 +475,55 @@ class TestClicks:
     def test_only_the_two_links_exist(self, world):
         body = {"code": "Inv1", "link": "email", "new_visitor": True}
         assert world.c.post("/api/website/referral/click", json=body).status_code == 422
+
+    def test_the_partner_sees_their_own_clicks_day_by_day(self, world):
+        a, b = world.reseller("Alice"), world.reseller("Bob")
+        self.open(world, "Inv1")
+        self.open(world, "Inv1", new=False)
+        self.open(world, "Inv1", "website")
+        self.open(world, "Inv2")  # Bob's
+        (a_id,) = sql(world.db, "SELECT id FROM resellers WHERE name = 'Alice'")[0]
+        today = utcnow().date()
+        for ago, clicks in ((3, 5), (30, 7)):  # the second is outside a 30-day window
+            day = (today - timedelta(days=ago)).isoformat()
+            sql(
+                world.db,
+                "INSERT INTO reseller_clicks (reseller_id, day, link, clicks, visitors) VALUES (?, ?, 'discord', ?, 2)",
+                (a_id, day, clicks),
+            )
+
+        r = world.partner(a["key"], path="/clicks")
+        assert r.status_code == 200, r.text
+        assert r.headers["cache-control"] == "no-store"
+        body = r.json()
+        assert body["days"] == 30 and len(body["daily"]) == 30
+        assert body["daily"][-1]["day"] == today.isoformat()
+        assert body["daily"][0]["day"] == (today - timedelta(days=29)).isoformat()
+        assert body["daily"][-1] == {
+            "day": today.isoformat(),
+            "clicks_website": 1,
+            "visitors_website": 1,
+            "clicks_discord": 2,
+            "visitors_discord": 1,
+        }
+        assert body["daily"][-4]["clicks_discord"] == 5
+        assert sum(d["clicks_discord"] for d in body["daily"][:-4]) == 0
+        assert (body["clicks_discord"], body["visitors_discord"]) == (7, 3)
+        assert (body["clicks_website"], body["visitors_website"]) == (1, 1)
+
+        longer = world.partner(a["key"], path="/clicks", params={"days": 31}).json()
+        assert longer["clicks_discord"] == 14 and len(longer["daily"]) == 31
+        assert world.partner(b["key"], path="/clicks", params={"days": 7}).json()["clicks_discord"] == 1
+
+    def test_clicks_need_a_valid_partner_key(self, world):
+        world.reseller()
+        assert world.partner("not-a-key", path="/clicks").status_code == 401
+        assert world.c.get(PARTNER + "/clicks").status_code == 401
+
+    @pytest.mark.parametrize("days", [0, 366, "week"])
+    def test_the_click_window_is_bounded(self, world, days):
+        a = world.reseller()
+        assert world.partner(a["key"], path="/clicks", params={"days": days}).status_code == 422
 
 
 class TestCheckoutIsNeverHarmed:

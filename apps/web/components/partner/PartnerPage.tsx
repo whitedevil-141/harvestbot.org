@@ -6,6 +6,8 @@ import { ApiError, ENDPOINTS, apiFetch } from "@/lib/api";
 import type { components } from "@/lib/admin/schema";
 import {
   Alert,
+  AreaChart,
+  AsyncBlock,
   Button,
   EmptyState,
   Input,
@@ -13,16 +15,22 @@ import {
   Panel,
   Row,
   Rows,
+  SegmentedControl,
   Select,
   Spinner,
   StatGrid,
   StatTile,
+  formatBucket,
   formatMoney,
+  formatNumber,
   formatTimestamp,
+  type ChartPoint,
 } from "@/components/admin/ui";
 import { PAYOUT_METHODS, PayoutBadge, ShareLinks, methodLabel } from "@/components/admin/resellers/parts";
 
 type Partner = components["schemas"]["PartnerOut"];
+type Clicks = components["schemas"]["PartnerClicksOut"];
+type ClickDay = Clicks["daily"][number];
 type Method = NonNullable<Partner["payout_method"]>;
 
 const KEY = "hb_partner_key";
@@ -38,8 +46,8 @@ function readKey(): string | null {
   }
 }
 
-const call = (key: string, path: string, body?: unknown) =>
-  apiFetch<Partner>(path, {
+const call = <T = Partner,>(key: string, path: string, body?: unknown) =>
+  apiFetch<T>(path, {
     method: body ? "POST" : "GET",
     headers: { Authorization: `Bearer ${key}`, ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
@@ -139,6 +147,8 @@ function Dashboard({ data, partnerKey, onUpdate }: { data: Partner; partnerKey: 
         </div>
       </Panel>
 
+      <ClicksPanel partnerKey={partnerKey} />
+
       <div className="grid gap-6 lg:grid-cols-2">
         <PayoutPanel data={data} partnerKey={partnerKey} onUpdate={onUpdate} />
         <Panel title="Your commission" description="At today's prices." padded={false}>
@@ -202,6 +212,92 @@ function Dashboard({ data, partnerKey, onUpdate }: { data: Partner; partnerKey: 
         </Panel>
       )}
     </>
+  );
+}
+
+const RANGES = ["7", "30", "90"] as const;
+type Range = (typeof RANGES)[number];
+const RANGE_LABELS: Record<Range, string> = { "7": "7 days", "30": "30 days", "90": "90 days" };
+
+const plural = (count: number, word: string) => `${formatNumber(count)} ${word}${count === 1 ? "" : "s"}`;
+
+/** Clicks on the partner's own links, day by day, for the period they pick. */
+function ClicksPanel({ partnerKey }: { partnerKey: string }) {
+  const [range, setRange] = useState<Range>("30");
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ range: Range; clicks: Clicks | null; error: string | null } | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    call<Clicks>(partnerKey, `${ENDPOINTS.partnerClicks}?days=${range}`).then(
+      (clicks) => current && setResult({ range, clicks, error: null }),
+      (err) => current && setResult({ range, clicks: null, error: messageOf(err) }),
+    );
+    // A slow answer for a period they have since left must not replace the new one.
+    return () => {
+      current = false;
+    };
+  }, [partnerKey, range, attempt]);
+
+  const shown = result?.range === range ? result : null;
+  const clicks = shown?.clicks ?? null;
+  const total = clicks ? clicks.clicks_discord + clicks.clicks_website : 0;
+  const unique = clicks ? clicks.visitors_discord + clicks.visitors_website : 0;
+  const points: ChartPoint<ClickDay>[] = (clicks?.daily ?? []).map((day) => ({
+    label: formatBucket(day.day, "day"),
+    value: day.clicks_discord + day.clicks_website,
+    meta: day,
+  }));
+
+  return (
+    <Panel
+      title="Link clicks"
+      description="Days are in UTC. Each browser counts as unique once a day."
+      actions={<SegmentedControl options={RANGES} value={range} onChange={setRange} labels={RANGE_LABELS} size="sm" />}
+    >
+      <AsyncBlock
+        loading={!shown}
+        error={shown?.error ?? null}
+        onRetry={() => setAttempt((n) => n + 1)}
+        isEmpty={!!clicks && total === 0}
+        emptyTitle={`No clicks in the last ${RANGE_LABELS[range]}.`}
+        emptyHint="Share your Discord or website link to start counting. Clicks on the direct Discord invite are not counted."
+      >
+        {clicks && (
+          <div className="space-y-5">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <StatTile label="Clicks" value={formatNumber(total)} hint={`${formatNumber(unique)} unique`} />
+              <StatTile
+                label="Discord link"
+                value={formatNumber(clicks.clicks_discord)}
+                hint={`${formatNumber(clicks.visitors_discord)} unique`}
+              />
+              <StatTile
+                label="Website link"
+                value={formatNumber(clicks.clicks_website)}
+                hint={`${formatNumber(clicks.visitors_website)} unique`}
+              />
+            </div>
+            <AreaChart
+              points={points}
+              minMax={5}
+              ariaLabel={`Clicks per day, last ${RANGE_LABELS[range]}`}
+              renderTooltip={({ label, meta }) =>
+                meta ? (
+                  <div className="space-y-0.5 text-xs">
+                    <p className="font-medium text-adm-text">{label}</p>
+                    <p className="adm-nums text-adm-accent">{plural(meta.clicks_discord + meta.clicks_website, "click")}</p>
+                    <p className="adm-nums text-adm-mute">
+                      Discord {formatNumber(meta.clicks_discord)} · Website {formatNumber(meta.clicks_website)}
+                    </p>
+                  </div>
+                ) : null
+              }
+            />
+          </div>
+        )}
+      </AsyncBlock>
+    </Panel>
   );
 }
 
