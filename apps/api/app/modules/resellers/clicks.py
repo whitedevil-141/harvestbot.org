@@ -8,8 +8,9 @@ link opens Discord directly and cannot be counted, so partners share the site's
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -52,3 +53,29 @@ async def click(db: AsyncSession, code: str, link: str, new_visitor: bool) -> st
         # A lost count must not keep someone out of the server.
         log.exception("could not count a reseller click")
     return invite
+
+
+async def history(db: AsyncSession, reseller_id: str, days: int) -> dict:
+    """One reseller's clicks for the last `days` UTC days, today included,
+    oldest first. Days without clicks are filled with zeros."""
+    last = utcnow().date()
+    first = last - timedelta(days=days - 1)
+    rows = await db.execute(
+        select(
+            ResellerClicks.day,
+            ResellerClicks.link,
+            func.sum(ResellerClicks.clicks),
+            func.sum(ResellerClicks.visitors),
+        )
+        .where(ResellerClicks.reseller_id == reseller_id, ResellerClicks.day >= first, ResellerClicks.day <= last)
+        .group_by(ResellerClicks.day, ResellerClicks.link)
+    )
+    blank = {"clicks_website": 0, "visitors_website": 0, "clicks_discord": 0, "visitors_discord": 0}
+    daily = {first + timedelta(days=i): {"day": first + timedelta(days=i), **blank} for i in range(days)}
+    for day, link, clicks, visitors in rows:
+        entry = daily.get(day)
+        if entry is not None:
+            entry[f"clicks_{link}"] += int(clicks)
+            entry[f"visitors_{link}"] += int(visitors)
+    totals = {name: sum(entry[name] for entry in daily.values()) for name in blank}
+    return {"days": days, **totals, "daily": list(daily.values())}

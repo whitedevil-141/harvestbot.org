@@ -420,6 +420,41 @@
         "title": "ChangePasswordIn",
         "type": "object"
       },
+      "ClickDay": {
+        "properties": {
+          "clicks_discord": {
+            "title": "Clicks Discord",
+            "type": "integer"
+          },
+          "clicks_website": {
+            "title": "Clicks Website",
+            "type": "integer"
+          },
+          "day": {
+            "description": "UTC day",
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "visitors_discord": {
+            "title": "Visitors Discord",
+            "type": "integer"
+          },
+          "visitors_website": {
+            "title": "Visitors Website",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "clicks_website",
+          "visitors_website",
+          "clicks_discord",
+          "visitors_discord"
+        ],
+        "title": "ClickDay",
+        "type": "object"
+      },
       "ClickIn": {
         "properties": {
           "code": {
@@ -796,6 +831,48 @@
           "month_change_pct"
         ],
         "title": "OverviewTotals",
+        "type": "object"
+      },
+      "PartnerClicksOut": {
+        "description": "Clicks on a partner's own links, one entry per UTC day, oldest first.\nDays without clicks are included, so the list is always `days` long.",
+        "properties": {
+          "clicks_discord": {
+            "title": "Clicks Discord",
+            "type": "integer"
+          },
+          "clicks_website": {
+            "title": "Clicks Website",
+            "type": "integer"
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/ClickDay"
+            },
+            "title": "Daily",
+            "type": "array"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "visitors_discord": {
+            "title": "Visitors Discord",
+            "type": "integer"
+          },
+          "visitors_website": {
+            "title": "Visitors Website",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days",
+          "clicks_website",
+          "visitors_website",
+          "clicks_discord",
+          "visitors_discord",
+          "daily"
+        ],
+        "title": "PartnerClicksOut",
         "type": "object"
       },
       "PartnerOut": {
@@ -4711,6 +4788,54 @@
         "summary": "Discord Login",
         "tags": [
           "discord"
+        ]
+      }
+    },
+    "/api/website/partner/clicks": {
+      "get": {
+        "description": "Clicks on the partner's own links, day by day. Only their own: the\nreseller comes from the key, never from the request.",
+        "operationId": "partner_clicks_api_website_partner_clicks_get",
+        "parameters": [
+          {
+            "description": "How many UTC days to return, today included",
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "description": "How many UTC days to return, today included",
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartnerClicksOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Partner Clicks",
+        "tags": [
+          "partner"
         ]
       }
     },

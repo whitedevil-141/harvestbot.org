@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
@@ -23,7 +23,7 @@ from app.modules.auth.deps import AdminContext, require_admin
 from app.modules.payments import plans
 from app.modules.resellers import service
 from app.modules.resellers.attribution import sync_members
-from app.modules.resellers.clicks import click
+from app.modules.resellers.clicks import click, history
 from app.modules.resellers.program import Program, commission_on, read_program
 from app.modules.resellers.schemas import (
     AdminPayoutOut,
@@ -31,6 +31,7 @@ from app.modules.resellers.schemas import (
     ClickIn,
     ClickOut,
     CreditSaleIn,
+    PartnerClicksOut,
     PartnerOut,
     PayoutIn,
     PayoutOut,
@@ -471,6 +472,19 @@ async def partner_me(
 ) -> PartnerOut:
     response.headers["Cache-Control"] = "no-store"
     return await _partner_out(db, settings, reseller)
+
+
+@partner_router.get("/clicks", response_model=PartnerClicksOut)
+async def partner_clicks(
+    response: Response,
+    days: int = Query(30, ge=1, le=365, description="How many UTC days to return, today included"),
+    reseller: Reseller = Depends(current_partner),
+    db: AsyncSession = Depends(get_session),
+) -> PartnerClicksOut:
+    """Clicks on the partner's own links, day by day. Only their own: the
+    reseller comes from the key, never from the request."""
+    response.headers["Cache-Control"] = "no-store"
+    return PartnerClicksOut(**await history(db, reseller.id, days))
 
 
 @partner_router.post("/payouts", response_model=PartnerOut, status_code=status.HTTP_201_CREATED)

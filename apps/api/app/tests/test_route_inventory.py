@@ -48,6 +48,7 @@ WEBSITE_ROUTES = {
     # New: no legacy twin, nothing old calls it.
     ("GET", "/api/website/pricing"),
     ("GET", "/api/website/partner/me"),
+    ("GET", "/api/website/partner/clicks"),
     ("POST", "/api/website/partner/payouts"),
     ("POST", "/api/website/referral/click"),
 }

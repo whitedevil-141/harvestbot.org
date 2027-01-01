@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -97,6 +97,26 @@ class ClickIn(BaseModel):
 
 class ClickOut(BaseModel):
     invite_url: str | None = Field(description="Where a Discord click goes next. None when the code is nobody's")
+
+
+class ClickDay(BaseModel):
+    day: date = Field(description="UTC day")
+    clicks_website: int
+    visitors_website: int  # each browser once per day
+    clicks_discord: int
+    visitors_discord: int
+
+
+class PartnerClicksOut(BaseModel):
+    """Clicks on a partner's own links, one entry per UTC day, oldest first.
+    Days without clicks are included, so the list is always `days` long."""
+
+    days: int
+    clicks_website: int
+    visitors_website: int  # summed per day: a browser back on another day counts again
+    clicks_discord: int
+    visitors_discord: int
+    daily: list[ClickDay]
 
 
 class ResellerStats(BaseModel):
