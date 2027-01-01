@@ -675,6 +675,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/website/partner/clicks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Partner Clicks
+         * @description Clicks on the partner's own links, day by day. Only their own: the
+         *     reseller comes from the key, never from the request.
+         */
+        get: operations["partner_clicks_api_website_partner_clicks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/website/partner/me": {
         parameters: {
             query?: never;
@@ -996,6 +1017,23 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** ClickDay */
+        ClickDay: {
+            /** Clicks Discord */
+            clicks_discord: number;
+            /** Clicks Website */
+            clicks_website: number;
+            /**
+             * Day
+             * Format: date
+             * @description UTC day
+             */
+            day: string;
+            /** Visitors Discord */
+            visitors_discord: number;
+            /** Visitors Website */
+            visitors_website: number;
+        };
         /** ClickIn */
         ClickIn: {
             /** Code */
@@ -1125,6 +1163,25 @@ export interface components {
             /** This Month */
             this_month: number;
             top_plan: components["schemas"]["TopPlan"] | null;
+        };
+        /**
+         * PartnerClicksOut
+         * @description Clicks on a partner's own links, one entry per UTC day, oldest first.
+         *     Days without clicks are included, so the list is always `days` long.
+         */
+        PartnerClicksOut: {
+            /** Clicks Discord */
+            clicks_discord: number;
+            /** Clicks Website */
+            clicks_website: number;
+            /** Daily */
+            daily: components["schemas"]["ClickDay"][];
+            /** Days */
+            days: number;
+            /** Visitors Discord */
+            visitors_discord: number;
+            /** Visitors Website */
+            visitors_website: number;
         };
         /**
          * PartnerOut
@@ -2957,6 +3014,38 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    partner_clicks_api_website_partner_clicks_get: {
+        parameters: {
+            query?: {
+                /** @description How many UTC days to return, today included */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnerClicksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
